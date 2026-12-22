@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="cs" data-theme="dark">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<meta name="theme-color" content="#0d1421" />
+<meta name="theme-color" content="#0b101a" />
 <title>CMC xTrade — Krypto Terminál</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root {
+  :root, [data-theme="dark"] {
     --bg: #0b101a;
     --panel: #111827;
     --panel2: #161f30;
@@ -21,8 +21,23 @@
     --green: #16c784;
     --red: #ea3943;
     --gold: #f59e0b;
+    --grid-line: rgba(30,41,59,0.75);
     --nav-h: 64px;
     --header-h: 56px;
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9;
+    --panel: #ffffff;
+    --panel2: #e8eef5;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #64748b;
+    --blue: #2563eb;
+    --blue-hover: #1d4ed8;
+    --green: #16a34a;
+    --red: #dc2626;
+    --gold: #d97706;
+    --grid-line: rgba(148,163,184,0.35);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body {
@@ -35,6 +50,7 @@
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
     overflow: hidden;
     overscroll-behavior: none;
+    transition: background 0.2s, color 0.2s;
   }
   .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
 
@@ -43,18 +59,15 @@
     position: fixed; inset: 0; z-index: 9999;
     background: radial-gradient(circle at top, #17233f 0%, #0b101a 65%);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 20px;
-    overflow-y: auto;
+    padding: 20px; overflow-y: auto;
   }
   .auth-card {
     width: 100%; max-width: 400px;
-    background: var(--panel); border: 1px solid var(--border);
+    background: #111827; border: 1px solid #1e293b; color: #f1f5f9;
     border-radius: 16px; padding: 26px 22px;
     box-shadow: 0 20px 50px rgba(0,0,0,0.5);
   }
-  .auth-logo {
-    display: flex; align-items: center; gap: 10px; justify-content: center; margin-bottom: 6px;
-  }
+  .auth-logo { display: flex; align-items: center; gap: 10px; justify-content: center; margin-bottom: 6px; }
   .auth-logo-badge {
     width: 34px; height: 34px; border-radius: 10px;
     background: linear-gradient(135deg, #3861fb, #16c784);
@@ -62,13 +75,13 @@
     font-weight: 800; font-size: 16px; color: #fff;
   }
   .auth-logo h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
-  .auth-sub { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+  .auth-sub { text-align: center; color: #94a3b8; font-size: 13px; margin-bottom: 18px; }
   .lang-row { display: flex; justify-content: center; gap: 6px; margin-bottom: 16px; }
   .lang-btn {
-    background: var(--panel2); border: 1px solid var(--border); color: var(--muted);
+    background: #161f30; border: 1px solid #1e293b; color: #94a3b8;
     padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
   }
-  .lang-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .lang-btn.active { background: #3861fb; border-color: #3861fb; color: #fff; }
   .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); padding: 4px; border-radius: 10px; margin-bottom: 16px; }
   .auth-tab {
     border: none; background: transparent; color: var(--muted); padding: 9px;
@@ -76,12 +89,12 @@
   }
   .auth-tab.active { background: var(--panel2); color: var(--text); }
   .field { margin-bottom: 13px; }
-  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-  .field input, .field select {
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; font-weight: 500; }
+  .field input, .field select, .field textarea {
     width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
-    padding: 12px 14px; border-radius: 10px; font-size: 16px; outline: none;
+    padding: 12px 14px; border-radius: 10px; font-size: 15px; outline: none; font-family: inherit;
   }
-  .field input:focus, .field select:focus { border-color: var(--blue); }
+  .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--blue); }
   .btn-primary {
     width: 100%; background: var(--blue); color: #fff; border: none;
     padding: 13px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
@@ -91,22 +104,13 @@
 
   /* ===== APP SHELL ===== */
   #app {
-    display: none;
-    position: fixed;
-    inset: 0;
-    height: 100dvh;
-    width: 100%;
-    flex-direction: column;
-    overflow: hidden;
+    display: none; position: fixed; inset: 0;
+    height: 100dvh; width: 100%; flex-direction: column; overflow: hidden;
   }
   header {
-    height: var(--header-h);
-    background: var(--panel);
-    border-bottom: 1px solid var(--border);
+    height: var(--header-h); background: var(--panel); border-bottom: 1px solid var(--border);
     display: flex; align-items: center; justify-content: space-between;
-    padding: 0 12px; gap: 8px; flex-shrink: 0;
-    padding-top: env(safe-area-inset-top);
-    z-index: 100;
+    padding: 0 12px; gap: 8px; flex-shrink: 0; padding-top: env(safe-area-inset-top); z-index: 100;
   }
   .h-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .h-brand { font-weight: 700; font-size: 15px; white-space: nowrap; }
@@ -118,7 +122,7 @@
     padding: 4px 10px; display: flex; flex-direction: column; align-items: flex-end; cursor: pointer;
   }
   .bal-pill small { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
-  .bal-pill strong { font-size: 13px; color: #fff; }
+  .bal-pill strong { font-size: 13px; color: var(--text); }
   .icon-btn {
     background: var(--panel2); border: 1px solid var(--border); color: var(--text);
     height: 34px; padding: 0 9px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
@@ -126,28 +130,17 @@
 
   /* ===== MAIN LAYOUT ===== */
   .main-grid {
-    flex: 1;
-    display: grid;
-    grid-template-columns: 280px 1fr 310px;
-    min-height: 0;
-    overflow: hidden;
+    flex: 1; display: grid; grid-template-columns: 280px 1fr 310px;
+    min-height: 0; overflow: hidden;
   }
   .col {
-    min-height: 0;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    border-right: 1px solid var(--border);
-    background: var(--bg);
-    overflow: hidden;
+    min-height: 0; height: 100%; display: flex; flex-direction: column;
+    border-right: 1px solid var(--border); background: var(--bg); overflow: hidden;
   }
   .col:last-child { border-right: none; }
   .col-scroll {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior: contain;
+    flex: 1; min-height: 0; overflow-y: auto;
+    -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
   }
 
   /* Market Watch */
@@ -158,11 +151,12 @@
   }
   .coin-row {
     display: flex; align-items: center; justify-content: space-between;
-    padding: 14px 12px; border-bottom: 1px solid rgba(30,41,59,0.6); cursor: pointer;
+    padding: 13px 12px; border-bottom: 1px solid var(--border); cursor: pointer; gap: 8px;
   }
-  .coin-row.active { background: rgba(56,97,251,0.14); border-left: 3px solid var(--blue); }
+  .coin-row.active { background: rgba(56,97,251,0.12); border-left: 3px solid var(--blue); }
   .coin-sym { font-weight: 700; font-size: 15px; }
   .coin-name { font-size: 12px; color: var(--muted); }
+  .coin-meta { font-size: 10px; color: var(--muted); margin-top: 2px; }
   .coin-price { text-align: right; font-weight: 600; font-size: 14px; }
   .coin-chg { text-align: right; font-size: 12px; font-weight: 600; }
   .up { color: var(--green); }
@@ -182,11 +176,11 @@
     padding: 5px 9px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;
   }
   .tf-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
-  .chart-wrap { position: relative; flex: 1; min-height: 200px; width: 100%; background: var(--bg); overflow: hidden; }
+  .chart-wrap { position: relative; flex: 1; min-height: 220px; width: 100%; background: var(--bg); overflow: hidden; }
   canvas#chart { display: block; width: 100%; height: 100%; }
 
-  /* Bottom Portfolio / History inside center */
-  .pos-panel { height: 210px; border-top: 1px solid var(--border); background: var(--panel); display: flex; flex-direction: column; flex-shrink: 0; }
+  /* Bottom Portfolio / History inside center (Desktop) */
+  .pos-panel { height: 220px; border-top: 1px solid var(--border); background: var(--panel); display: flex; flex-direction: column; flex-shrink: 0; }
   .pos-tabs { display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0; }
   .pos-tab {
     flex: 1; padding: 11px 9px; background: transparent; border: none; color: var(--muted);
@@ -196,9 +190,72 @@
   .pos-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px 12px; }
   .pos-item {
     display: flex; justify-content: space-between; align-items: center;
-    padding: 11px 0; border-bottom: 1px solid rgba(30,41,59,0.5); font-size: 14px;
+    padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 14px;
   }
-  .empty-state { text-align: center; color: var(--muted); padding: 28px 10px; font-size: 13px; }
+  .empty-state { text-align: center; color: var(--muted); padding: 24px 10px; font-size: 13px; }
+
+  /* ===== MOBILE PORTFOLIO HERO & COMMAND BAR ===== */
+  .pf-hero {
+    background: linear-gradient(135deg, rgba(56,97,251,0.16), rgba(22,199,132,0.10));
+    border-bottom: 1px solid var(--border);
+    padding: 18px 16px 16px;
+    flex-shrink: 0;
+  }
+  .pf-hero-top {
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;
+  }
+  .pf-label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 700; }
+  .pf-actions { display: flex; gap: 8px; }
+  .pf-icon-btn {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer;
+  }
+  .pf-balance-big {
+    font-size: 36px; font-weight: 800; letter-spacing: -0.8px; line-height: 1.1; color: var(--text);
+  }
+  .pf-bio-preview {
+    margin-top: 6px; font-size: 12px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  /* Command Search Bar */
+  .cmd-wrap {
+    margin-top: 12px; display: none; align-items: center; gap: 8px;
+    background: var(--panel); border: 1px solid var(--blue); border-radius: 12px;
+    padding: 6px 10px;
+  }
+  .cmd-wrap.open { display: flex; }
+  .cmd-wrap input {
+    flex: 1; background: transparent; border: none; color: var(--text);
+    font-size: 14px; outline: none; padding: 6px 2px;
+  }
+  .cmd-check-btn {
+    width: 32px; height: 32px; border-radius: 50%; border: none;
+    background: var(--green); color: #052e16; font-weight: 800; font-size: 16px;
+    display: none; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+  }
+  .cmd-check-btn.show { display: flex; }
+
+  /* Success Overlay (1.5s Green Circle) */
+  #success-overlay {
+    position: fixed; inset: 0; z-index: 99999;
+    background: rgba(11,16,26,0.82); backdrop-filter: blur(6px);
+    display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  }
+  #success-overlay.open { display: flex; }
+  .success-circle {
+    width: 96px; height: 96px; border-radius: 50%;
+    background: var(--green); color: #ffffff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 48px; font-weight: 800;
+    box-shadow: 0 0 40px rgba(22,199,132,0.55);
+    animation: popIn 0.25s ease-out;
+  }
+  .success-text { font-size: 20px; font-weight: 700; color: #ffffff; }
+  @keyframes popIn {
+    0% { transform: scale(0.5); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
 
   /* Order Ticket */
   .ticket {
@@ -224,22 +281,16 @@
   .sum-row { display: flex; justify-content: space-between; }
   .sum-row span:first-child { color: var(--muted); }
   .trade-btn {
-    width: 100%; border: none; border-radius: 12px; padding: 15px; font-size: 16px; font-weight: 700; cursor: pointer;
-    flex-shrink: 0;
+    width: 100%; border: none; border-radius: 12px; padding: 15px; font-size: 16px; font-weight: 700; cursor: pointer; flex-shrink: 0;
   }
   .trade-btn.buy { background: var(--green); color: #052e16; }
   .trade-btn.sell { background: var(--red); color: #fff; }
 
-  /* Mobile Bottom Navigation — always pinned */
+  /* Mobile Bottom Navigation */
   #mobile-nav {
-    display: none;
-    height: var(--nav-h);
-    background: var(--panel);
-    border-top: 1px solid var(--border);
-    grid-template-columns: repeat(4, 1fr);
-    padding-bottom: env(safe-area-inset-bottom);
-    flex-shrink: 0;
-    z-index: 100;
+    display: none; height: var(--nav-h); background: var(--panel);
+    border-top: 1px solid var(--border); grid-template-columns: repeat(4, 1fr);
+    padding-bottom: env(safe-area-inset-bottom); flex-shrink: 0; z-index: 100;
   }
   .mnav-btn {
     background: none; border: none; color: var(--muted); display: flex; flex-direction: column;
@@ -248,14 +299,15 @@
   .mnav-btn.active { color: var(--blue); }
   .mnav-icon { font-size: 19px; line-height: 1; }
 
-  /* Modal Wallet */
+  /* Modals */
   .modal-bg {
     position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 5000;
     display: none; align-items: center; justify-content: center; padding: 16px;
   }
   .modal-bg.open { display: flex; }
   .modal {
-    width: 100%; max-width: 400px; background: var(--panel); border: 1px solid var(--border);
+    width: 100%; max-width: 420px; max-height: 88dvh; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--border);
     border-radius: 16px; padding: 20px;
   }
   .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
@@ -265,7 +317,17 @@
     border-radius: 12px; padding: 16px; text-align: center;
   }
   .lock-box h3 { color: var(--gold); font-size: 15px; margin-bottom: 6px; }
-  .countdown { font-size: 20px; font-weight: 700; color: #fff; margin-top: 8px; }
+  .countdown { font-size: 20px; font-weight: 700; color: var(--text); margin-top: 8px; }
+  .toggle-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px;
+  }
+  .theme-switch { display: flex; gap: 6px; }
+  .theme-btn {
+    padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .theme-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
 
   /* Toast */
   #toast {
@@ -295,12 +357,18 @@
 
 <div id="toast"></div>
 
+<!-- SUCCESS OVERLAY (1.5s) -->
+<div id="success-overlay">
+  <div class="success-circle">✓</div>
+  <div class="success-text" data-i18n="successText">Úspěšně!</div>
+</div>
+
 <!-- ===== AUTH GATE ===== -->
 <div id="auth-screen">
   <div class="auth-card">
     <div class="auth-logo">
       <div class="auth-logo-badge">C</div>
-      <h1>CMC <span style="color:var(--blue)">xTrade</span></h1>
+      <h1>CMC <span style="color:#3861fb">xTrade</span></h1>
     </div>
     <p class="auth-sub" data-i18n="authSub">Přihlášení do obchodního terminálu</p>
     <div class="lang-row">
@@ -337,7 +405,7 @@
     <div class="h-right">
       <div class="bal-pill" id="open-wallet">
         <small data-i18n="balance">Zůstatek</small>
-        <strong class="mono" id="hdr-balance">0.00 CZK</strong>
+        <strong class="mono" id="hdr-balance">0,00 CZK</strong>
       </div>
       <button class="icon-btn" id="hdr-lang">CS</button>
       <button class="icon-btn" id="hdr-curr">CZK</button>
@@ -346,7 +414,7 @@
   </header>
 
   <div class="main-grid">
-    <!-- 1. MARKET WATCH -->
+    <!-- 1. MARKET WATCH (TRH) -->
     <div class="col m-active" id="col-market">
       <div class="mw-search">
         <input type="text" id="search-coin" placeholder="BTC, ETH, SOL..." />
@@ -376,17 +444,18 @@
         <div class="pos-tabs">
           <button class="pos-tab active" data-ptab="holdings" data-i18n="portfolio">Portfolio</button>
           <button class="pos-tab" data-ptab="history" data-i18n="history">Historie</button>
+          <button class="pos-tab" id="desk-open-settings" style="flex:0.45">⚙️</button>
         </div>
         <div class="pos-body" id="desktop-pos-body"></div>
       </div>
     </div>
 
-    <!-- 3. ORDER TICKET -->
+    <!-- 3. ORDER TICKET (OBCHOD / NÁKUP) -->
     <div class="col" id="col-trade">
       <div class="ticket">
         <div class="side-tabs">
-          <button class="side-btn buy active" id="btn-side-buy" data-i18n="buy">Koupit</button>
-          <button class="side-btn sell" id="btn-side-sell" data-i18n="sell">Prodat</button>
+          <button class="side-btn buy active" id="btn-side-buy" data-i18n="buy">Nákup</button>
+          <button class="side-btn sell" id="btn-side-sell" data-i18n="sell">Prodej</button>
         </div>
         <div class="field" style="margin-bottom:0">
           <label><span data-i18n="amount">Částka</span> (<span id="order-curr-lbl">CZK</span>)</label>
@@ -405,12 +474,27 @@
           <div class="sum-row"><span data-i18n="liveValue">Hodnota</span><strong id="sum-val">0.00</strong></div>
           <div class="sum-row"><span data-i18n="pnl">PnL</span><strong id="sum-pnl">0.00</strong></div>
         </div>
-        <button class="trade-btn buy" id="exec-trade">Koupit BTC</button>
+        <button class="trade-btn buy" id="exec-trade">Nákup BTC</button>
       </div>
     </div>
 
     <!-- 4. MOBILE PORTFOLIO TAB -->
     <div class="col" id="col-portfolio">
+      <div class="pf-hero">
+        <div class="pf-hero-top">
+          <span class="pf-label" data-i18n="balance">Zůstatek</span>
+          <div class="pf-actions">
+            <button class="pf-icon-btn" id="btn-cmd-toggle" title="Příkazový řádek">🔍</button>
+            <button class="pf-icon-btn" id="btn-open-settings" title="Nastavení">⚙️</button>
+          </div>
+        </div>
+        <div class="pf-balance-big mono" id="pf-big-balance">0,00 CZK</div>
+        <div class="pf-bio-preview" id="pf-profile-preview"></div>
+        <div class="cmd-wrap" id="cmd-wrap">
+          <input type="text" id="cmd-input" placeholder="Zadejte příkazový řádek..." />
+          <button class="cmd-check-btn" id="cmd-check-btn" title="Potvrdit">✓</button>
+        </div>
+      </div>
       <div class="pos-tabs" style="background:var(--panel)">
         <button class="pos-tab active" data-mtab="holdings" data-i18n="portfolio">Portfolio</button>
         <button class="pos-tab" data-mtab="history" data-i18n="history">Historie</button>
@@ -479,6 +563,45 @@
   </div>
 </div>
 
+<!-- ===== SETTINGS & PROFILE MODAL ===== -->
+<div class="modal-bg" id="settings-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 data-i18n="settings">Nastavení</h3>
+      <button class="modal-close" id="close-settings">&times;</button>
+    </div>
+    <div class="field">
+      <label data-i18n="fullName">Jméno a příjmení</label>
+      <input type="text" id="prof-name" placeholder="Jan Novák" />
+    </div>
+    <div class="field">
+      <label data-i18n="birthDate">Datum narození</label>
+      <input type="date" id="prof-dob" />
+    </div>
+    <div class="field">
+      <label data-i18n="bio">Biografie</label>
+      <textarea id="prof-bio" rows="2" placeholder="Napište něco o sobě..."></textarea>
+    </div>
+
+    <div class="toggle-row">
+      <span data-i18n="theme">Motiv</span>
+      <div class="theme-switch">
+        <button class="theme-btn" id="theme-dark" data-i18n="dark">Tmavý</button>
+        <button class="theme-btn" id="theme-light" data-i18n="light">Bílý</button>
+      </div>
+    </div>
+    <div class="toggle-row">
+      <span data-i18n="showGrid">Mřížka v grafu</span>
+      <input type="checkbox" id="opt-grid" checked style="width:18px;height:18px" />
+    </div>
+    <div class="toggle-row" style="margin-bottom:14px">
+      <span data-i18n="soundFx">Animace & vibrace</span>
+      <input type="checkbox" id="opt-haptic" checked style="width:18px;height:18px" />
+    </div>
+    <button class="btn-primary" id="btn-save-settings" data-i18n="save">Uložit</button>
+  </div>
+</div>
+
 <!-- Firebase Compat SDK -->
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
@@ -510,27 +633,37 @@ const I18N = {
     authSub: 'Přihlášení do obchodního terminálu', login: 'Přihlásit', register: 'Registrace',
     password: 'Heslo', loginBtn: 'Přihlásit se', regBtn: 'Vytvořit účet',
     balance: 'Zůstatek', market: 'Trh', chart: 'Graf', trade: 'Obchod',
-    portfolio: 'Portfolio', history: 'Historie', buy: 'Koupit', sell: 'Prodat',
+    portfolio: 'Portfolio', history: 'Historie', buy: 'Nákup', sell: 'Prodej',
     amount: 'Částka', asset: 'Aktivum', livePrice: 'Kurz', youHave: 'Máte',
     liveValue: 'Hodnota', pnl: 'PnL', wallet: 'Peněženka', deposit: 'Vklad',
     withdraw: 'Výběr', currency: 'Měna', addFunds: 'Vložit prostředky',
     wdLocked: 'Výběr je dočasně uzamčen', wdDate: 'Dostupné od 30.12.2026',
     emptyPos: 'Zatím nemáte žádná aktiva', emptyHist: 'Historie obchodů je prázdná',
     noMoney: 'Nedostatek prostředků na účtu', noCoin: 'Nedostatek mincí k prodeji',
-    bought: 'Koupeno', sold: 'Prodáno', deposited: 'Vloženo'
+    bought: 'Nakoupeno', sold: 'Prodáno', deposited: 'Vloženo',
+    settings: 'Nastavení', fullName: 'Jméno a příjmení', birthDate: 'Datum narození',
+    bio: 'Biografie', theme: 'Motiv', dark: 'Tmavý', light: 'Bílý',
+    showGrid: 'Mřížka v grafu', soundFx: 'Animace & vibrace', save: 'Uložit',
+    saved: 'Nastavení uloženo', cmdPlaceholder: 'Zadejte příkazový řádek...',
+    successText: 'Úspěšně!'
   },
   ru: {
     authSub: 'Вход в торговый терминал', login: 'Вход', register: 'Регистрация',
     password: 'Пароль', loginBtn: 'Войти', regBtn: 'Создать аккаунт',
     balance: 'Баланс', market: 'Рынок', chart: 'График', trade: 'Сделка',
-    portfolio: 'Портфель', history: 'История', buy: 'Купить', sell: 'Продать',
+    portfolio: 'Портфель', history: 'История', buy: 'Покупка', sell: 'Продажа',
     amount: 'Сумма', asset: 'Актив', livePrice: 'Курс', youHave: 'В наличии',
     liveValue: 'Стоимость', pnl: 'PnL', wallet: 'Кошелёк', deposit: 'Пополнить',
     withdraw: 'Вывод', currency: 'Валюта', addFunds: 'Пополнить счёт',
     wdLocked: 'Вывод временно заблокирован', wdDate: 'Доступно с 30.12.2026',
     emptyPos: 'Пока нет открытых активов', emptyHist: 'История сделок пуста',
     noMoney: 'Недостаточно средств на счёте', noCoin: 'Недостаточно монет для продажи',
-    bought: 'Куплено', sold: 'Продано', deposited: 'Пополнено'
+    bought: 'Куплено', sold: 'Продано', deposited: 'Пополнено',
+    settings: 'Настройки', fullName: 'Имя и фамилия', birthDate: 'Дата рождения',
+    bio: 'Биография', theme: 'Тема', dark: 'Тёмная', light: 'Светлая',
+    showGrid: 'Сетка на графике', soundFx: 'Анимации и вибрация', save: 'Сохранить',
+    saved: 'Настройки сохранены', cmdPlaceholder: 'Zadejte příkazový řádek...',
+    successText: 'Успешно!'
   },
   en: {
     authSub: 'Sign in to trading terminal', login: 'Login', register: 'Register',
@@ -543,33 +676,38 @@ const I18N = {
     wdLocked: 'Withdrawals are locked', wdDate: 'Available on 30.12.2026',
     emptyPos: 'No open holdings yet', emptyHist: 'No trade history yet',
     noMoney: 'Insufficient account balance', noCoin: 'Insufficient coins to sell',
-    bought: 'Bought', sold: 'Sold', deposited: 'Deposited'
+    bought: 'Bought', sold: 'Sold', deposited: 'Deposited',
+    settings: 'Settings', fullName: 'Full Name', birthDate: 'Date of Birth',
+    bio: 'Biography', theme: 'Theme', dark: 'Dark', light: 'Light',
+    showGrid: 'Chart grid', soundFx: 'Animations & haptic', save: 'Save',
+    saved: 'Settings saved', cmdPlaceholder: 'Enter command line...',
+    successText: 'Success!'
   }
 };
 
-// ===== FX RATES (per 1 USD) =====
 const FX = { USD: 1, EUR: 0.92, CZK: 23.8, RUB: 95.5 };
 const CURR_LIST = ['CZK', 'USD', 'EUR', 'RUB'];
-const SESSION_KEY = 'cmc_xtrade_session_v2';
+const SESSION_KEY = 'cmc_xtrade_session_v3';
 
-// ===== COINS =====
 const COINS = [
-  { sym: 'BTC', name: 'Bitcoin', price: 96420, chg: 1.84 },
-  { sym: 'ETH', name: 'Ethereum', price: 3420, chg: 0.95 },
-  { sym: 'SOL', name: 'Solana', price: 214.5, chg: 3.12 },
-  { sym: 'BNB', name: 'BNB', price: 695.2, chg: -0.45 },
-  { sym: 'XRP', name: 'XRP', price: 2.38, chg: 2.15 },
-  { sym: 'DOGE', name: 'Dogecoin', price: 0.365, chg: -1.10 },
-  { sym: 'ADA', name: 'Cardano', price: 0.98, chg: 0.62 },
-  { sym: 'TON', name: 'Toncoin', price: 5.84, chg: 1.44 },
-  { sym: 'AVAX', name: 'Avalanche', price: 42.1, chg: -0.82 },
-  { sym: 'LINK', name: 'Chainlink', price: 23.4, chg: 2.75 }
+  { sym: 'BTC', name: 'Bitcoin', price: 96420, chg: 1.84, mcap: '$1.9T', vol: '$42B' },
+  { sym: 'ETH', name: 'Ethereum', price: 3420, chg: 0.95, mcap: '$411B', vol: '$18B' },
+  { sym: 'SOL', name: 'Solana', price: 214.5, chg: 3.12, mcap: '$101B', vol: '$6.2B' },
+  { sym: 'BNB', name: 'BNB', price: 695.2, chg: -0.45, mcap: '$100B', vol: '$1.9B' },
+  { sym: 'XRP', name: 'XRP', price: 2.38, chg: 2.15, mcap: '$136B', vol: '$8.1B' },
+  { sym: 'DOGE', name: 'Dogecoin', price: 0.365, chg: -1.10, mcap: '$53B', vol: '$3.4B' },
+  { sym: 'ADA', name: 'Cardano', price: 0.98, chg: 0.62, mcap: '$34B', vol: '$1.2B' },
+  { sym: 'TON', name: 'Toncoin', price: 5.84, chg: 1.44, mcap: '$14.8B', vol: '$410M' },
+  { sym: 'AVAX', name: 'Avalanche', price: 42.1, chg: -0.82, mcap: '$17.2B', vol: '$690M' },
+  { sym: 'LINK', name: 'Chainlink', price: 23.4, chg: 2.75, mcap: '$14.6B', vol: '$820M' }
 ];
 
-// ===== STATE =====
 let state = {
   lang: localStorage.getItem('cmc_xtrade_lang') || 'cs',
   curr: localStorage.getItem('cmc_xtrade_curr') || 'CZK',
+  theme: localStorage.getItem('cmc_xtrade_theme') || 'dark',
+  showGrid: localStorage.getItem('cmc_xtrade_grid') !== '0',
+  haptic: localStorage.getItem('cmc_xtrade_haptic') !== '0',
   selected: 'BTC',
   side: 'buy',
   authMode: 'login',
@@ -577,18 +715,20 @@ let state = {
   balanceUSD: 0,
   holdings: {},
   history: [],
+  profile: { name: '', dob: '', bio: '' },
   ptab: 'holdings',
   candles: {}
 };
 
+// Seed stable candle histories
 COINS.forEach(c => {
   const arr = [];
-  let p = c.price * 0.985;
-  for (let i = 0; i < 45; i++) {
+  let p = c.price * 0.988;
+  for (let i = 0; i < 42; i++) {
     const o = p;
-    const cl = o * (1 + (Math.random() - 0.49) * 0.004);
-    const h = Math.max(o, cl) * (1 + Math.random() * 0.002);
-    const l = Math.min(o, cl) * (1 - Math.random() * 0.002);
+    const cl = o * (1 + (Math.random() - 0.495) * 0.003);
+    const h = Math.max(o, cl) * (1 + Math.random() * 0.0015);
+    const l = Math.min(o, cl) * (1 - Math.random() * 0.0015);
     arr.push({ o, h, l, c: cl });
     p = cl;
   }
@@ -607,10 +747,17 @@ function fmtUSD(v) {
 }
 function toast(msg) {
   const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.style.display = 'block';
+  el.textContent = msg; el.style.display = 'block';
   clearTimeout(toast._t);
   toast._t = setTimeout(() => el.style.display = 'none', 2600);
+}
+function applyTheme(th) {
+  state.theme = th;
+  document.documentElement.setAttribute('data-theme', th);
+  localStorage.setItem('cmc_xtrade_theme', th);
+  document.getElementById('theme-dark').classList.toggle('active', th === 'dark');
+  document.getElementById('theme-light').classList.toggle('active', th === 'light');
+  drawChart();
 }
 function applyI18n() {
   document.documentElement.lang = state.lang;
@@ -622,6 +769,7 @@ function applyI18n() {
   document.getElementById('hdr-lang').textContent = state.lang.toUpperCase();
   document.getElementById('hdr-curr').textContent = state.curr;
   document.getElementById('order-curr-lbl').textContent = state.curr;
+  document.getElementById('cmd-input').placeholder = t('cmdPlaceholder');
   document.getElementById('auth-submit').textContent = state.authMode === 'login' ? t('loginBtn') : t('regBtn');
   updateOrderButton();
 }
@@ -630,7 +778,12 @@ function applyI18n() {
 function storageKey() { return 'cmc_xtrade_user_' + (state.user ? state.user.uid : 'guest'); }
 function saveUserData() {
   if (!state.user) return;
-  const payload = { balanceUSD: state.balanceUSD, holdings: state.holdings, history: state.history.slice(0, 60) };
+  const payload = {
+    balanceUSD: state.balanceUSD,
+    holdings: state.holdings,
+    history: state.history.slice(0, 60),
+    profile: state.profile
+  };
   localStorage.setItem(storageKey(), JSON.stringify(payload));
   if (fbDb && !state.user.localOnly) {
     fbDb.ref('users/' + state.user.uid).set(payload).catch(() => {});
@@ -644,6 +797,7 @@ function loadUserData(cb) {
       state.balanceUSD = d.balanceUSD || 0;
       state.holdings = d.holdings || {};
       state.history = d.history || [];
+      state.profile = d.profile || { name: '', dob: '', bio: '' };
     } catch {}
   }
   if (fbDb && state.user && !state.user.localOnly) {
@@ -653,6 +807,7 @@ function loadUserData(cb) {
         state.balanceUSD = d.balanceUSD || 0;
         state.holdings = d.holdings || {};
         state.history = d.history || [];
+        state.profile = d.profile || { name: '', dob: '', bio: '' };
       }
       cb();
     }).catch(() => cb());
@@ -661,7 +816,7 @@ function loadUserData(cb) {
   }
 }
 
-// ===== AUTH LOGIC (WITH PERSISTENT SESSION) =====
+// ===== AUTH =====
 document.querySelectorAll('.lang-btn').forEach(b => {
   b.addEventListener('click', () => {
     state.lang = b.dataset.lang;
@@ -685,17 +840,14 @@ document.getElementById('auth-form').onsubmit = async (e) => {
   e.preventDefault();
   const email = document.getElementById('auth-email').value.trim();
   const pass = document.getElementById('auth-pass').value;
-  const errEl = document.getElementById('auth-err');
-  errEl.textContent = '';
+  document.getElementById('auth-err').textContent = '';
   try {
     if (fbAuth) {
       let cred;
       if (state.authMode === 'login') cred = await fbAuth.signInWithEmailAndPassword(email, pass);
       else cred = await fbAuth.createUserWithEmailAndPassword(email, pass);
       enterApp({ uid: cred.user.uid, email: cred.user.email, localOnly: false });
-    } else {
-      throw new Error('local');
-    }
+    } else throw new Error('local');
   } catch (err) {
     const uid = 'local_' + btoa(email).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16);
     enterApp({ uid, email, localOnly: true });
@@ -705,12 +857,11 @@ document.getElementById('auth-form').onsubmit = async (e) => {
 function enterApp(user) {
   state.user = user;
   localStorage.setItem(SESSION_KEY, JSON.stringify(user));
-  state.balanceUSD = 0;
-  state.holdings = {};
-  state.history = [];
+  state.balanceUSD = 0; state.holdings = {}; state.history = []; state.profile = { name: '', dob: '', bio: '' };
   loadUserData(() => {
     document.getElementById('auth-screen').style.display = 'none';
     document.getElementById('app').style.display = 'flex';
+    applyTheme(state.theme);
     applyI18n();
     renderAll();
     connectLivePrices();
@@ -726,31 +877,30 @@ document.getElementById('btn-logout').onclick = () => {
   document.getElementById('auth-screen').style.display = 'flex';
 };
 
-// Auto-restore session on reload (prevents being logged out)
 (function restoreSession() {
+  applyTheme(state.theme);
   applyI18n();
   const saved = localStorage.getItem(SESSION_KEY);
   if (saved) {
     try {
       const user = JSON.parse(saved);
-      if (user && user.uid) {
-        enterApp(user);
-        return;
-      }
+      if (user && user.uid) { enterApp(user); return; }
     } catch {}
   }
   if (fbAuth) {
     fbAuth.onAuthStateChanged(u => {
-      if (u && !state.user) {
-        enterApp({ uid: u.uid, email: u.email, localOnly: false });
-      }
+      if (u && !state.user) enterApp({ uid: u.uid, email: u.email, localOnly: false });
     });
   }
 })();
 
 // ===== RENDER =====
 function renderAll() {
-  document.getElementById('hdr-balance').textContent = fmtMoney(state.balanceUSD);
+  const balTxt = fmtMoney(state.balanceUSD);
+  document.getElementById('hdr-balance').textContent = balTxt;
+  document.getElementById('pf-big-balance').textContent = balTxt;
+  const profTxt = [state.profile.name, state.profile.bio].filter(Boolean).join(' • ');
+  document.getElementById('pf-profile-preview').textContent = profTxt;
   renderCoinList();
   renderChartHeader();
   renderTicket();
@@ -765,8 +915,15 @@ function renderCoinList() {
     const cls = c.chg >= 0 ? 'up' : 'down';
     const act = c.sym === state.selected ? 'active' : '';
     return `<div class="coin-row ${act}" onclick="selectCoin('${c.sym}')">
-      <div><div class="coin-sym">${c.sym}/USDT</div><div class="coin-name">${c.name}</div></div>
-      <div><div class="coin-price mono">${fmtUSD(c.price)}</div><div class="coin-chg mono ${cls}">${c.chg >= 0 ? '+' : ''}${c.chg.toFixed(2)}%</div></div>
+      <div>
+        <div class="coin-sym">${c.sym}/USDT</div>
+        <div class="coin-name">${c.name}</div>
+        <div class="coin-meta">MCap ${c.mcap} • Vol ${c.vol}</div>
+      </div>
+      <div>
+        <div class="coin-price mono">${fmtUSD(c.price)}</div>
+        <div class="coin-chg mono ${cls}">${c.chg >= 0 ? '+' : ''}${c.chg.toFixed(2)}%</div>
+      </div>
     </div>`;
   }).join('');
 }
@@ -839,6 +996,64 @@ function renderPortfolio(containerId) {
   }
 }
 
+// ===== COMMAND BAR IN PORTFOLIO (DUMMY SEARCH WITH CHECKMARK) =====
+const cmdToggle = document.getElementById('btn-cmd-toggle');
+const cmdWrap = document.getElementById('cmd-wrap');
+const cmdInput = document.getElementById('cmd-input');
+const cmdCheckBtn = document.getElementById('cmd-check-btn');
+const successOverlay = document.getElementById('success-overlay');
+
+cmdToggle.onclick = () => {
+  cmdWrap.classList.toggle('open');
+  if (cmdWrap.classList.contains('open')) cmdInput.focus();
+};
+cmdInput.oninput = () => {
+  cmdCheckBtn.classList.toggle('show', cmdInput.value.trim().length > 0);
+};
+cmdCheckBtn.onclick = () => {
+  if (!cmdInput.value.trim()) return;
+  if (state.haptic && navigator.vibrate) navigator.vibrate(40);
+  successOverlay.classList.add('open');
+  setTimeout(() => {
+    successOverlay.classList.remove('open');
+    cmdInput.value = '';
+    cmdCheckBtn.classList.remove('show');
+    cmdWrap.classList.remove('open');
+    switchMobileTab('col-portfolio');
+  }, 1500);
+};
+
+// ===== SETTINGS MODAL =====
+function openSettings() {
+  document.getElementById('prof-name').value = state.profile.name || '';
+  document.getElementById('prof-dob').value = state.profile.dob || '';
+  document.getElementById('prof-bio').value = state.profile.bio || '';
+  document.getElementById('opt-grid').checked = state.showGrid;
+  document.getElementById('opt-haptic').checked = state.haptic;
+  document.getElementById('theme-dark').classList.toggle('active', state.theme === 'dark');
+  document.getElementById('theme-light').classList.toggle('active', state.theme === 'light');
+  document.getElementById('settings-modal').classList.add('open');
+}
+document.getElementById('btn-open-settings').onclick = openSettings;
+document.getElementById('desk-open-settings').onclick = openSettings;
+document.getElementById('close-settings').onclick = () => document.getElementById('settings-modal').classList.remove('open');
+document.getElementById('theme-dark').onclick = () => applyTheme('dark');
+document.getElementById('theme-light').onclick = () => applyTheme('light');
+document.getElementById('btn-save-settings').onclick = () => {
+  state.profile.name = document.getElementById('prof-name').value.trim();
+  state.profile.dob = document.getElementById('prof-dob').value;
+  state.profile.bio = document.getElementById('prof-bio').value.trim();
+  state.showGrid = document.getElementById('opt-grid').checked;
+  state.haptic = document.getElementById('opt-haptic').checked;
+  localStorage.setItem('cmc_xtrade_grid', state.showGrid ? '1' : '0');
+  localStorage.setItem('cmc_xtrade_haptic', state.haptic ? '1' : '0');
+  saveUserData();
+  renderAll();
+  drawChart();
+  document.getElementById('settings-modal').classList.remove('open');
+  toast(t('saved'));
+};
+
 // ===== TRADE EXECUTION =====
 document.getElementById('btn-side-buy').onclick = () => {
   state.side = 'buy';
@@ -857,10 +1072,7 @@ document.querySelectorAll('.preset-btn[data-pct]').forEach(b => {
     const pct = parseFloat(b.dataset.pct);
     const c = COINS.find(x => x.sym === state.selected);
     let maxUSD = state.balanceUSD;
-    if (state.side === 'sell') {
-      const h = state.holdings[c.sym] || { qty: 0 };
-      maxUSD = h.qty * c.price;
-    }
+    if (state.side === 'sell') maxUSD = (state.holdings[c.sym] || { qty: 0 }).qty * c.price;
     const amtCurr = maxUSD * FX[state.curr] * pct;
     document.getElementById('order-amount').value = amtCurr > 0 ? amtCurr.toFixed(2) : '';
   };
@@ -952,14 +1164,12 @@ document.getElementById('hdr-lang').onclick = () => {
   const arr = ['cs', 'ru', 'en'];
   state.lang = arr[(arr.indexOf(state.lang) + 1) % arr.length];
   localStorage.setItem('cmc_xtrade_lang', state.lang);
-  applyI18n();
-  renderAll();
+  applyI18n(); renderAll();
 };
 document.getElementById('hdr-curr').onclick = () => {
   state.curr = CURR_LIST[(CURR_LIST.indexOf(state.curr) + 1) % CURR_LIST.length];
   localStorage.setItem('cmc_xtrade_curr', state.curr);
-  applyI18n();
-  renderAll();
+  applyI18n(); renderAll();
 };
 document.getElementById('search-coin').oninput = renderCoinList;
 
@@ -968,9 +1178,7 @@ function switchMobileTab(id) {
   document.querySelectorAll('.mnav-btn').forEach(b => b.classList.toggle('active', b.dataset.target === id));
   if (id === 'col-chart') setTimeout(drawChart, 30);
 }
-document.querySelectorAll('.mnav-btn').forEach(b => {
-  b.onclick = () => switchMobileTab(b.dataset.target);
-});
+document.querySelectorAll('.mnav-btn').forEach(b => b.onclick = () => switchMobileTab(b.dataset.target));
 document.querySelectorAll('[data-ptab],[data-mtab]').forEach(b => {
   b.onclick = () => {
     state.ptab = b.dataset.ptab || b.dataset.mtab;
@@ -980,7 +1188,7 @@ document.querySelectorAll('[data-ptab],[data-mtab]').forEach(b => {
   };
 });
 
-// ===== LIVE CHART (CANVAS) =====
+// ===== CLEAN & STABLE CHART (CANDLES + GRADIENT AREA) =====
 function drawChart() {
   const canvas = document.getElementById('chart');
   if (!canvas || !canvas.parentElement) return;
@@ -995,51 +1203,80 @@ function drawChart() {
   const data = state.candles[state.selected] || [];
   if (!data.length) return;
   const W = rect.width, H = rect.height;
-  const padR = 64, padT = 16, padB = 20;
+  const padR = 64, padT = 18, padB = 22;
   let min = Infinity, max = -Infinity;
   data.forEach(d => { if (d.l < min) min = d.l; if (d.h > max) max = d.h; });
   const range = (max - min) || 1;
-  min -= range * 0.08; max += range * 0.08;
+  min -= range * 0.12; max += range * 0.12;
   const toY = p => padT + (1 - (p - min) / (max - min)) * (H - padT - padB);
+  const styles = getComputedStyle(document.documentElement);
+  const gridCol = styles.getPropertyValue('--grid-line').trim();
+  const mutedCol = styles.getPropertyValue('--muted').trim();
+  const blueCol = styles.getPropertyValue('--blue').trim();
+  const greenCol = styles.getPropertyValue('--green').trim();
+  const redCol = styles.getPropertyValue('--red').trim();
 
-  ctx.strokeStyle = 'rgba(30,41,59,0.7)';
-  ctx.lineWidth = 1;
-  ctx.font = '10px JetBrains Mono, monospace';
-  ctx.fillStyle = '#64748b';
-  for (let i = 0; i <= 4; i++) {
-    const p = min + (max - min) * (i / 4);
-    const y = toY(p);
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W - padR, y); ctx.stroke();
-    ctx.fillText(p >= 100 ? p.toFixed(0) : p.toFixed(3), W - padR + 6, y + 3);
+  // Horizontal grid
+  if (state.showGrid) {
+    ctx.strokeStyle = gridCol;
+    ctx.lineWidth = 1;
+    ctx.font = '10px JetBrains Mono, monospace';
+    ctx.fillStyle = mutedCol;
+    for (let i = 0; i <= 4; i++) {
+      const p = min + (max - min) * (i / 4);
+      const y = toY(p);
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W - padR, y); ctx.stroke();
+      ctx.fillText(p >= 100 ? p.toFixed(0) : p.toFixed(3), W - padR + 6, y + 3);
+    }
   }
 
-  const cw = (W - padR - 10) / data.length;
+  // Subtle close-price gradient area behind candles
+  const cw = (W - padR - 12) / data.length;
+  const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+  grad.addColorStop(0, 'rgba(56,97,251,0.18)');
+  grad.addColorStop(1, 'rgba(56,97,251,0.0)');
+  ctx.beginPath();
+  data.forEach((d, i) => {
+    const x = 6 + i * cw + cw / 2;
+    const y = toY(d.c);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.lineTo(6 + (data.length - 1) * cw + cw / 2, H - padB);
+  ctx.lineTo(6 + cw / 2, H - padB);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Candles
   data.forEach((d, i) => {
     const x = 6 + i * cw + cw / 2;
     const isUp = d.c >= d.o;
-    const color = isUp ? '#16c784' : '#ea3943';
+    const color = isUp ? greenCol : redCol;
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
+    ctx.lineWidth = 1.2;
     ctx.beginPath(); ctx.moveTo(x, toY(d.h)); ctx.lineTo(x, toY(d.l)); ctx.stroke();
     const yO = toY(d.o), yC = toY(d.c);
     const bh = Math.max(2, Math.abs(yC - yO));
-    ctx.fillRect(x - Math.max(1.5, cw * 0.3), Math.min(yO, yC), Math.max(3, cw * 0.6), bh);
+    ctx.fillRect(x - Math.max(1.8, cw * 0.3), Math.min(yO, yC), Math.max(3.6, cw * 0.6), bh);
   });
 
+  // Live price dashed line + badge
   const last = data[data.length - 1].c;
   const ly = toY(last);
   ctx.setLineDash([4, 4]);
-  ctx.strokeStyle = '#3861fb';
+  ctx.strokeStyle = blueCol;
   ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(W - padR, ly); ctx.stroke();
   ctx.setLineDash([]);
-  ctx.fillStyle = '#3861fb';
-  ctx.fillRect(W - padR, ly - 9, padR - 2, 18);
+  ctx.fillStyle = blueCol;
+  ctx.fillRect(W - padR, ly - 10, padR - 2, 20);
   ctx.fillStyle = '#fff';
+  ctx.font = 'bold 10px JetBrains Mono, monospace';
   ctx.fillText(last >= 100 ? last.toFixed(1) : last.toFixed(3), W - padR + 5, ly + 3);
 }
 window.addEventListener('resize', drawChart);
 
-// ===== LIVE PRICES =====
+// ===== LIVE PRICES (STABLE, THROTTLED) =====
 let wsConnected = false;
 function connectLivePrices() {
   if (wsConnected) return;
@@ -1054,12 +1291,10 @@ function connectLivePrices() {
       const sym = d.s.replace('USDT', '');
       const coin = COINS.find(x => x.sym === sym);
       if (!coin) return;
-      const p = parseFloat(d.c);
-      const o = parseFloat(d.o);
+      const p = parseFloat(d.c), o = parseFloat(d.o);
       coin.price = p;
       coin.chg = o ? ((p - o) / o) * 100 : coin.chg;
       updateLastCandle(sym, p);
-      if (sym === state.selected) { renderChartHeader(); renderTicket(); drawChart(); }
     };
     ws.onerror = () => { wsConnected = false; };
     ws.onclose = () => { wsConnected = false; };
@@ -1075,10 +1310,11 @@ function updateLastCandle(sym, price) {
   if (price < last.l) last.l = price;
 }
 
+// Smooth UI tick every 1s (no jittery flicker)
 setInterval(() => {
   if (!wsConnected) {
     COINS.forEach(c => {
-      const delta = (Math.random() - 0.5) * 0.0012;
+      const delta = (Math.random() - 0.5) * 0.0008;
       c.price *= (1 + delta);
       c.chg += delta * 100;
       updateLastCandle(c.sym, c.price);
