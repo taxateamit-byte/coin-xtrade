@@ -1,1459 +1,1028 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CMC xTrade — Crypto Spot Terminal</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <!-- Firebase JS SDK v10 Compat -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <style>
-    * { box-sizing: border-box; }
-    html, body {
-      margin: 0;
-      padding: 0;
-      height: 100%;
-      width: 100%;
-      overflow: hidden;
-      background-color: #0D1421;
-      color: #FFFFFF;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    }
-    .mono {
-      font-family: 'JetBrains Mono', monospace;
-      font-variant-numeric: tabular-nums;
-    }
-    .thin-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
-    .thin-scroll::-webkit-scrollbar-track { background: transparent; }
-    .thin-scroll::-webkit-scrollbar-thumb { background: #222B3B; border-radius: 3px; }
-    .thin-scroll::-webkit-scrollbar-thumb:hover { background: #3861FB; }
-    @keyframes flashUp { 0% { color: #16C784; } 100% { color: #FFFFFF; } }
-    @keyframes flashDown { 0% { color: #EA3943; } 100% { color: #FFFFFF; } }
-    .flash-up { animation: flashUp 0.9s ease-out; }
-    .flash-down { animation: flashDown 0.9s ease-out; }
-  </style>
-</head>
-<body class="h-screen w-screen overflow-hidden bg-[#0D1421] text-white select-none">
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0d1421" />
+<title>CMC xTrade — Crypto Terminal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b101a;
+    --panel: #111827;
+    --panel2: #161f30;
+    --border: #1e293b;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --blue: #3861fb;
+    --blue-hover: #2b4fd8;
+    --green: #16c784;
+    --red: #ea3943;
+    --gold: #f59e0b;
+    --nav-h: 62px;
+    --header-h: 54px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    overflow: hidden;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
 
-  <!-- ================================================================ -->
-  <!-- 1. MANDATORY AUTH GATE (Shown when no user is logged in)         -->
-  <!-- ================================================================ -->
-  <div id="auth-gate" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0D1421] p-4">
-    <div class="absolute inset-0 overflow-hidden pointer-events-none">
-      <div class="absolute -top-40 -left-40 w-96 h-96 bg-[#3861FB]/10 rounded-full blur-3xl"></div>
-      <div class="absolute -bottom-40 -right-40 w-96 h-96 bg-[#16C784]/10 rounded-full blur-3xl"></div>
+  /* ===== AUTH SCREEN ===== */
+  #auth-screen {
+    position: fixed; inset: 0; z-index: 9999;
+    background: radial-gradient(circle at top, #17233f 0%, #0b101a 60%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .auth-card {
+    width: 100%; max-width: 400px;
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; padding: 28px 24px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+  }
+  .auth-logo {
+    display: flex; align-items: center; gap: 10px; justify-content: center; margin-bottom: 6px;
+  }
+  .auth-logo-badge {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: linear-gradient(135deg, #3861fb, #16c784);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 16px; color: #fff;
+  }
+  .auth-logo h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+  .auth-sub { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .lang-row { display: flex; justify-content: center; gap: 6px; margin-bottom: 18px; }
+  .lang-btn {
+    background: var(--panel2); border: 1px solid var(--border); color: var(--muted);
+    padding: 5px 12px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .lang-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .auth-tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--bg); padding: 4px; border-radius: 10px; margin-bottom: 18px; }
+  .auth-tab {
+    border: none; background: transparent; color: var(--muted); padding: 9px;
+    border-radius: 8px; font-weight: 600; font-size: 13px; cursor: pointer;
+  }
+  .auth-tab.active { background: var(--panel2); color: var(--text); }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .field input, .field select {
+    width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: 12px 14px; border-radius: 10px; font-size: 15px; outline: none;
+  }
+  .field input:focus, .field select:focus { border-color: var(--blue); }
+  .btn-primary {
+    width: 100%; background: var(--blue); color: #fff; border: none;
+    padding: 13px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  .btn-primary:active { background: var(--blue-hover); transform: scale(0.99); }
+  .auth-err { color: var(--red); font-size: 12px; text-align: center; margin-top: 10px; min-height: 16px; }
+
+  /* ===== APP SHELL ===== */
+  #app { display: none; height: 100%; flex-direction: column; }
+  header {
+    height: var(--header-h); background: var(--panel); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; gap: 8px; flex-shrink: 0;
+  }
+  .h-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .h-brand { font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .h-brand span { color: var(--blue); }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); flex-shrink: 0; }
+  .h-right { display: flex; align-items: center; gap: 8px; }
+  .bal-pill {
+    background: var(--panel2); border: 1px solid var(--border); border-radius: 10px;
+    padding: 5px 10px; display: flex; flex-direction: column; align-items: flex-end; cursor: pointer;
+  }
+  .bal-pill small { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+  .bal-pill strong { font-size: 13px; color: #fff; }
+  .icon-btn {
+    background: var(--panel2); border: 1px solid var(--border); color: var(--text);
+    height: 34px; padding: 0 9px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+
+  /* ===== MAIN LAYOUT (DESKTOP 3-COL / MOBILE TABBED) ===== */
+  .main-grid {
+    flex: 1; display: grid; grid-template-columns: 280px 1fr 310px; min-height: 0; overflow: hidden;
+  }
+  .col { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--border); background: var(--bg); }
+  .col:last-child { border-right: none; }
+  .col-scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+
+  /* Market Watch */
+  .mw-search { padding: 10px; border-bottom: 1px solid var(--border); background: var(--panel); }
+  .mw-search input {
+    width: 100%; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+    padding: 9px 12px; border-radius: 8px; font-size: 13px; outline: none;
+  }
+  .coin-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px; border-bottom: 1px solid rgba(30,41,59,0.6); cursor: pointer;
+  }
+  .coin-row.active { background: rgba(56,97,251,0.14); border-left: 3px solid var(--blue); }
+  .coin-sym { font-weight: 700; font-size: 14px; }
+  .coin-name { font-size: 11px; color: var(--muted); }
+  .coin-price { text-align: right; font-weight: 600; font-size: 13px; }
+  .coin-chg { text-align: right; font-size: 11px; font-weight: 600; }
+  .up { color: var(--green); }
+  .down { color: var(--red); }
+
+  /* Chart Center */
+  .chart-top {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+    padding: 10px 14px; background: var(--panel); border-bottom: 1px solid var(--border);
+  }
+  .chart-title { display: flex; align-items: baseline; gap: 8px; }
+  .chart-title h2 { font-size: 18px; font-weight: 700; }
+  .chart-title .price { font-size: 18px; font-weight: 700; }
+  .tf-row { display: flex; gap: 4px; }
+  .tf-btn {
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+    padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .tf-btn.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .chart-wrap { position: relative; flex: 1; min-height: 240px; width: 100%; background: var(--bg); }
+  canvas#chart { display: block; width: 100%; height: 100%; }
+
+  /* Bottom Portfolio / History inside center */
+  .pos-panel { height: 210px; border-top: 1px solid var(--border); background: var(--panel); display: flex; flex-direction: column; }
+  .pos-tabs { display: flex; border-bottom: 1px solid var(--border); }
+  .pos-tab {
+    flex: 1; padding: 9px; background: transparent; border: none; color: var(--muted);
+    font-size: 12px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent;
+  }
+  .pos-tab.active { color: var(--text); border-bottom-color: var(--blue); }
+  .pos-body { flex: 1; overflow-y: auto; padding: 8px 12px; }
+  .pos-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 0; border-bottom: 1px solid rgba(30,41,59,0.5); font-size: 13px;
+  }
+  .empty-state { text-align: center; color: var(--muted); padding: 24px 10px; font-size: 13px; }
+
+  /* Order Ticket */
+  .ticket { padding: 14px; display: flex; flex-direction: column; gap: 12px; background: var(--panel); height: 100%; overflow-y: auto; }
+  .side-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--bg); padding: 4px; border-radius: 10px; }
+  .side-btn {
+    border: none; padding: 10px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer;
+    background: transparent; color: var(--muted);
+  }
+  .side-btn.buy.active { background: var(--green); color: #052e16; }
+  .side-btn.sell.active { background: var(--red); color: #fff; }
+  .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .preset-btn {
+    background: var(--bg); border: 1px solid var(--border); color: var(--muted);
+    padding: 7px 4px; border-radius: 7px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .summary-box {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    font-size: 12px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .sum-row { display: flex; justify-content: space-between; }
+  .sum-row span:first-child { color: var(--muted); }
+  .trade-btn {
+    width: 100%; border: none; border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer;
+  }
+  .trade-btn.buy { background: var(--green); color: #052e16; }
+  .trade-btn.sell { background: var(--red); color: #fff; }
+
+  /* Mobile Bottom Navigation */
+  #mobile-nav {
+    display: none; height: var(--nav-h); background: var(--panel); border-top: 1px solid var(--border);
+    grid-template-columns: repeat(4, 1fr); padding-bottom: env(safe-area-inset-bottom); flex-shrink: 0;
+  }
+  .mnav-btn {
+    background: none; border: none; color: var(--muted); display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 3px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .mnav-btn.active { color: var(--blue); }
+  .mnav-icon { font-size: 18px; line-height: 1; }
+
+  /* Modal Wallet */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 5000;
+    display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 400px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px;
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .modal-close { background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; }
+  .lock-box {
+    background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35);
+    border-radius: 12px; padding: 16px; text-align: center;
+  }
+  .lock-box h3 { color: var(--gold); font-size: 15px; margin-bottom: 6px; }
+  .countdown { font-size: 20px; font-weight: 700; color: #fff; margin-top: 8px; }
+
+  /* Toast */
+  #toast {
+    position: fixed; top: 64px; left: 50%; transform: translateX(-50%);
+    background: #1e293b; color: #fff; border: 1px solid var(--blue);
+    padding: 10px 16px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    z-index: 9999; display: none; box-shadow: 0 10px 30px rgba(0,0,0,0.45);
+    white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* ===== MOBILE RESPONSIVE ===== */
+  @media (max-width: 900px) {
+    .main-grid { display: block; height: calc(100% - var(--header-h) - var(--nav-h)); }
+    .col { display: none; height: 100%; border-right: none; }
+    .col.m-active { display: flex; }
+    #mobile-nav { display: grid; }
+    .pos-panel { display: none; }
+    #col-portfolio.m-active { display: flex; }
+    #col-portfolio { background: var(--bg); }
+    .chart-wrap { min-height: 280px; }
+    .h-brand { font-size: 14px; }
+  }
+  @media (min-width: 901px) {
+    #col-portfolio { display: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- ===== AUTH GATE ===== -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-badge">C</div>
+      <h1>CMC <span style="color:var(--blue)">xTrade</span></h1>
+    </div>
+    <p class="auth-sub" data-i18n="authSub">Вход в торговый терминал</p>
+    <div class="lang-row">
+      <button class="lang-btn" data-lang="cs">CS</button>
+      <button class="lang-btn active" data-lang="ru">RU</button>
+      <button class="lang-btn" data-lang="en">EN</button>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" data-i18n="login">Вход</button>
+      <button class="auth-tab" id="tab-register" data-i18n="register">Регистрация</button>
+    </div>
+    <form id="auth-form">
+      <div class="field">
+        <label>Email</label>
+        <input type="email" id="auth-email" required placeholder="name@example.com" />
+      </div>
+      <div class="field">
+        <label data-i18n="password">Пароль</label>
+        <input type="password" id="auth-pass" required minlength="6" placeholder="••••••••" />
+      </div>
+      <button type="submit" class="btn-primary" id="auth-submit" data-i18n="loginBtn">Войти</button>
+      <div class="auth-err" id="auth-err"></div>
+    </form>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<div id="app">
+  <header>
+    <div class="h-left">
+      <div class="live-dot" id="ws-dot" title="Live price feed"></div>
+      <div class="h-brand">CMC <span>xTrade</span></div>
+    </div>
+    <div class="h-right">
+      <div class="bal-pill" id="open-wallet">
+        <small data-i18n="balance">Баланс</small>
+        <strong class="mono" id="hdr-balance">0.00 CZK</strong>
+      </div>
+      <button class="icon-btn" id="hdr-lang">RU</button>
+      <button class="icon-btn" id="hdr-curr">CZK</button>
+      <button class="icon-btn" id="btn-logout" title="Exit">⎋</button>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <!-- 1. MARKET WATCH -->
+    <div class="col m-active" id="col-market">
+      <div class="mw-search">
+        <input type="text" id="search-coin" placeholder="BTC, ETH, SOL..." />
+      </div>
+      <div class="col-scroll" id="coin-list"></div>
     </div>
 
-    <div class="relative w-full max-w-[400px] rounded-2xl border border-[#222B3B] bg-[#161D2B] shadow-2xl overflow-hidden">
-      <!-- Auth Top Bar: Brand + Language Switcher -->
-      <div class="px-6 pt-6 pb-4 border-b border-[#222B3B] flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-lg bg-[#3861FB] flex items-center justify-center font-extrabold text-white text-sm tracking-tighter shadow-lg shadow-[#3861FB]/30">
-            CM
-          </div>
-          <div class="leading-tight">
-            <div class="text-[17px] font-bold tracking-tight">CMC <span class="text-[#3861FB]">xTrade</span></div>
-            <div id="auth-sub" class="text-[10px] font-semibold uppercase tracking-wider text-[#808A9D]">Spot Терминал</div>
-          </div>
+    <!-- 2. CHART & DESKTOP PORTFOLIO -->
+    <div class="col" id="col-chart">
+      <div class="chart-top">
+        <div class="chart-title">
+          <h2 id="c-sym">BTC/USDT</h2>
+          <span class="price mono" id="c-price">$0.00</span>
+          <span class="coin-chg mono" id="c-chg">0.00%</span>
         </div>
-        <div class="flex items-center rounded border border-[#222B3B] bg-[#0D1421] p-0.5 text-[10px] font-bold">
-          <button data-lang="ru" class="auth-lang-btn px-2 py-1 rounded uppercase cursor-pointer bg-[#3861FB] text-white">RU</button>
-          <button data-lang="cs" class="auth-lang-btn px-2 py-1 rounded uppercase cursor-pointer text-[#808A9D]">CS</button>
-          <button data-lang="en" class="auth-lang-btn px-2 py-1 rounded uppercase cursor-pointer text-[#808A9D]">EN</button>
+        <div class="tf-row">
+          <button class="tf-btn active" data-tf="1m">1m</button>
+          <button class="tf-btn" data-tf="15m">15m</button>
+          <button class="tf-btn" data-tf="1h">1h</button>
+          <button class="tf-btn" data-tf="1d">1d</button>
         </div>
       </div>
-
-      <div class="p-6 space-y-5">
-        <!-- Login / Register Tabs -->
-        <div class="grid grid-cols-2 rounded-lg border border-[#222B3B] bg-[#0D1421] p-1 text-[12px] font-bold">
-          <button id="gate-tab-login" class="py-2 rounded-md bg-[#3861FB] text-white transition-colors cursor-pointer">Вход</button>
-          <button id="gate-tab-register" class="py-2 rounded-md text-[#808A9D] hover:text-white transition-colors cursor-pointer">Регистрация</button>
-        </div>
-
-        <form id="gate-form" class="space-y-3.5">
-          <div>
-            <label id="gate-lbl-email" class="block text-[10px] font-semibold uppercase tracking-wider text-[#808A9D] mb-1.5">Электронная почта</label>
-            <input id="gate-email" type="email" required placeholder="trader@example.com" class="w-full h-10 px-3 rounded-lg border border-[#222B3B] bg-[#0D1421] text-[13px] text-white focus:outline-none focus:border-[#3861FB] transition-colors" />
-          </div>
-          <div>
-            <label id="gate-lbl-pass" class="block text-[10px] font-semibold uppercase tracking-wider text-[#808A9D] mb-1.5">Пароль</label>
-            <input id="gate-pass" type="password" required minlength="6" placeholder="••••••" class="w-full h-10 px-3 rounded-lg border border-[#222B3B] bg-[#0D1421] text-[13px] text-white focus:outline-none focus:border-[#3861FB] transition-colors" />
-          </div>
-
-          <div id="gate-error" class="hidden p-2.5 rounded-lg bg-[#EA3943]/15 border border-[#EA3943]/30 text-[#EA3943] text-[11px] font-medium"></div>
-
-          <button id="gate-submit" type="submit" class="w-full h-11 rounded-lg font-bold text-[13px] bg-[#3861FB] hover:bg-[#2f52d6] text-white transition-all active:scale-[0.99] shadow-lg shadow-[#3861FB]/20 cursor-pointer">
-            Войти в терминал
-          </button>
-        </form>
-
-        <div class="pt-2 border-t border-[#222B3B] text-center">
-          <p id="gate-note" class="text-[11px] text-[#808A9D]">Начальный баланс нового аккаунта: <strong class="text-white mono">0.00</strong>. Пополнение доступно после входа.</p>
-        </div>
+      <div class="chart-wrap">
+        <canvas id="chart"></canvas>
       </div>
+      <div class="pos-panel">
+        <div class="pos-tabs">
+          <button class="pos-tab active" data-ptab="holdings" data-i18n="portfolio">Портфель</button>
+          <button class="pos-tab" data-ptab="history" data-i18n="history">История</button>
+        </div>
+        <div class="pos-body" id="desktop-pos-body"></div>
+      </div>
+    </div>
+
+    <!-- 3. ORDER TICKET -->
+    <div class="col" id="col-trade">
+      <div class="ticket">
+        <div class="side-tabs">
+          <button class="side-btn buy active" id="btn-side-buy" data-i18n="buy">Купить</button>
+          <button class="side-btn sell" id="btn-side-sell" data-i18n="sell">Продать</button>
+        </div>
+        <div class="field">
+          <label><span data-i18n="amount">Сумма</span> (<span id="order-curr-lbl">CZK</span>)</label>
+          <input type="number" id="order-amount" class="mono" placeholder="1000" min="0" step="any" />
+        </div>
+        <div class="presets">
+          <button class="preset-btn" data-pct="0.25">25%</button>
+          <button class="preset-btn" data-pct="0.5">50%</button>
+          <button class="preset-btn" data-pct="0.75">75%</button>
+          <button class="preset-btn" data-pct="1">100%</button>
+        </div>
+        <div class="summary-box mono">
+          <div class="sum-row"><span data-i18n="asset">Актив</span><strong id="sum-sym">BTC</strong></div>
+          <div class="sum-row"><span data-i18n="livePrice">Курс</span><strong id="sum-price">—</strong></div>
+          <div class="sum-row"><span data-i18n="youHave">В наличии</span><strong id="sum-have">0</strong></div>
+          <div class="sum-row"><span data-i18n="liveValue">Стоимость</span><strong id="sum-val">0.00</strong></div>
+          <div class="sum-row"><span data-i18n="pnl">PnL</span><strong id="sum-pnl">0.00</strong></div>
+        </div>
+        <button class="trade-btn buy" id="exec-trade">Купить BTC</button>
+      </div>
+    </div>
+
+    <!-- 4. MOBILE PORTFOLIO TAB -->
+    <div class="col" id="col-portfolio">
+      <div class="pos-tabs" style="background:var(--panel)">
+        <button class="pos-tab active" data-mtab="holdings" data-i18n="portfolio">Портфель</button>
+        <button class="pos-tab" data-mtab="history" data-i18n="history">История</button>
+      </div>
+      <div class="col-scroll" style="padding:12px" id="mobile-pos-body"></div>
     </div>
   </div>
 
-  <!-- ================================================================ -->
-  <!-- 2. MAIN TERMINAL APP (Hidden until login)                        -->
-  <!-- ================================================================ -->
-  <div id="terminal-app" class="hidden h-screen w-screen flex-col overflow-hidden bg-[#0D1421] text-white">
+  <!-- MOBILE BOTTOM NAV -->
+  <nav id="mobile-nav">
+    <button class="mnav-btn active" data-target="col-market">
+      <span class="mnav-icon">📊</span><span data-i18n="market">Рынок</span>
+    </button>
+    <button class="mnav-btn" data-target="col-chart">
+      <span class="mnav-icon">📈</span><span data-i18n="chart">График</span>
+    </button>
+    <button class="mnav-btn" data-target="col-trade">
+      <span class="mnav-icon">⚡</span><span data-i18n="trade">Сделка</span>
+    </button>
+    <button class="mnav-btn" data-target="col-portfolio">
+      <span class="mnav-icon">💼</span><span data-i18n="portfolio">Портфель</span>
+    </button>
+  </nav>
+</div>
 
-    <!-- TOP HEADER (48px) -->
-    <header class="h-[48px] shrink-0 bg-[#161D2B] border-b border-[#222B3B] px-3 flex items-center justify-between gap-2">
-      <!-- Brand -->
-      <div class="flex items-center gap-2 shrink-0">
-        <div class="w-7 h-7 rounded bg-[#3861FB] flex items-center justify-center font-extrabold text-white text-xs tracking-tighter">
-          CM
-        </div>
-        <div class="leading-none">
-          <div class="text-[14px] font-bold tracking-tight">CMC <span class="text-[#3861FB]">xTrade</span></div>
-          <div id="hdr-sub" class="text-[9px] font-semibold uppercase tracking-wider text-[#808A9D]">Spot Терминал</div>
-        </div>
-      </div>
-
-      <!-- Account Balance (Clickable) & Total Portfolio -->
-      <div class="flex items-center gap-3 text-[11px] overflow-x-auto thin-scroll">
-        <button id="btn-open-wallet" class="group text-left leading-tight shrink-0 px-2.5 py-1 rounded border border-[#222B3B] bg-[#0D1421] hover:border-[#16C784] transition-colors cursor-pointer">
-          <div class="flex items-center gap-1 text-[9px] uppercase tracking-wider text-[#16C784] font-bold">
-            <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
-            <span id="lbl-balance">Баланс</span>
-            <span class="opacity-80 group-hover:opacity-100">+</span>
-          </div>
-          <div id="val-balance" class="mono font-bold text-[12px]">$0.00</div>
-        </button>
-
-        <div class="leading-tight shrink-0">
-          <div id="lbl-total-port" class="text-[9px] uppercase tracking-wider text-[#808A9D]">Весь портфель</div>
-          <div id="val-total-port" class="mono font-bold text-[12px]">$0.00</div>
-        </div>
-
-        <div class="leading-tight shrink-0 hidden xl:block">
-          <div id="lbl-holdings-val" class="text-[9px] uppercase tracking-wider text-[#808A9D]">В монетах</div>
-          <div id="val-holdings-val" class="mono font-semibold text-[12px] text-[#3861FB]">$0.00</div>
-        </div>
-      </div>
-
-      <!-- Controls: Currency, Language, User + Logout -->
-      <div class="flex items-center gap-1.5 shrink-0">
-        <select id="select-currency" class="h-7 px-1.5 rounded border border-[#222B3B] bg-[#0D1421] text-[11px] font-bold mono focus:outline-none focus:border-[#3861FB] cursor-pointer">
+<!-- ===== WALLET MODAL ===== -->
+<div class="modal-bg" id="wallet-modal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 data-i18n="wallet">Кошелёк</h3>
+      <button class="modal-close" id="close-wallet">&times;</button>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="wtab-dep" data-i18n="deposit">Пополнить</button>
+      <button class="auth-tab" id="wtab-wd" data-i18n="withdraw">Вывод</button>
+    </div>
+    <div id="wallet-dep-body">
+      <div class="field">
+        <label data-i18n="currency">Валюта</label>
+        <select id="dep-curr">
           <option value="CZK">CZK (Kč)</option>
           <option value="USD">USD ($)</option>
           <option value="EUR">EUR (€)</option>
           <option value="RUB">RUB (₽)</option>
         </select>
-
-        <div class="flex items-center rounded border border-[#222B3B] bg-[#0D1421] p-0.5 text-[10px] font-bold">
-          <button data-lang="ru" class="hdr-lang-btn px-1.5 py-0.5 rounded uppercase cursor-pointer bg-[#3861FB] text-white">RU</button>
-          <button data-lang="cs" class="hdr-lang-btn px-1.5 py-0.5 rounded uppercase cursor-pointer text-[#808A9D]">CS</button>
-          <button data-lang="en" class="hdr-lang-btn px-1.5 py-0.5 rounded uppercase cursor-pointer text-[#808A9D]">EN</button>
-        </div>
-
-        <div class="flex items-center gap-1.5 h-7 pl-2 pr-1 rounded border border-[#222B3B] bg-[#0D1421]">
-          <span id="user-avatar" class="w-4 h-4 rounded-full bg-[#3861FB] text-white text-[9px] font-bold flex items-center justify-center uppercase">U</span>
-          <span id="user-email-lbl" class="hidden lg:inline text-[10px] font-medium max-w-[120px] truncate text-[#CBD5E1]">user@mail.com</span>
-          <button id="btn-logout" title="Выйти" class="p-1 rounded text-[#808A9D] hover:text-[#EA3943] transition-colors cursor-pointer">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          </button>
-        </div>
       </div>
-    </header>
-
-    <!-- MAIN WORKSPACE -->
-    <div class="flex-1 min-h-0 flex overflow-hidden">
-
-      <!-- LEFT SIDEBAR: MARKET WATCH (15 coins) -->
-      <aside class="w-[248px] shrink-0 bg-[#161D2B] border-r border-[#222B3B] flex flex-col min-h-0">
-        <div class="p-2 border-b border-[#222B3B]">
-          <div class="relative">
-            <svg class="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-[#808A9D]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input id="market-search" type="text" placeholder="Поиск (BTC, ETH...)" class="w-full h-7 pl-8 pr-2 rounded border border-[#222B3B] bg-[#0D1421] text-[11px] text-white placeholder-[#808A9D] focus:outline-none focus:border-[#3861FB]" />
-          </div>
-        </div>
-        <div class="px-2.5 py-1.5 border-b border-[#222B3B] flex justify-between text-[9px] font-semibold uppercase tracking-wider text-[#808A9D]">
-          <span id="lbl-mw-inst">Монета</span>
-          <span id="lbl-mw-price">Курс / 24ч</span>
-        </div>
-        <div id="market-watch-list" class="flex-1 overflow-y-auto thin-scroll"></div>
-      </aside>
-
-      <!-- CENTER: CHART + PORTFOLIO / HISTORY -->
-      <main class="flex-1 min-w-0 flex flex-col min-h-0 bg-[#0D1421]">
-        <!-- Chart Toolbar -->
-        <div class="h-[44px] shrink-0 bg-[#161D2B] border-b border-[#222B3B] px-3 flex items-center justify-between gap-2 overflow-x-auto thin-scroll">
-          <div class="flex items-center gap-3 shrink-0">
-            <div class="flex items-center gap-2">
-              <span id="hdr-coin-badge" class="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-bold text-white bg-[#F7931A]">BTC</span>
-              <span id="hdr-pair-name" class="text-[14px] font-bold tracking-tight">BTC/USDT</span>
-            </div>
-            <span id="hdr-price" class="mono text-[18px] font-bold tracking-tight">$0.00</span>
-            <span id="hdr-price-fiat" class="mono text-[11px] text-[#808A9D]">≈ 0 Kč</span>
-            <span id="hdr-change" class="mono text-[11px] font-semibold px-1.5 py-0.5 rounded bg-[#16C784]/15 text-[#16C784]">+0.00%</span>
-          </div>
-
-          <div class="flex items-center gap-2 shrink-0">
-            <div class="flex items-center rounded border border-[#222B3B] bg-[#0D1421] p-0.5">
-              <button data-tf="15m" class="tf-btn px-2 py-0.5 rounded text-[10px] font-semibold mono bg-[#3861FB] text-white cursor-pointer">15m</button>
-              <button data-tf="1h" class="tf-btn px-2 py-0.5 rounded text-[10px] font-semibold mono text-[#808A9D] cursor-pointer">1h</button>
-              <button data-tf="4h" class="tf-btn px-2 py-0.5 rounded text-[10px] font-semibold mono text-[#808A9D] cursor-pointer">4h</button>
-              <button data-tf="1d" class="tf-btn px-2 py-0.5 rounded text-[10px] font-semibold mono text-[#808A9D] cursor-pointer">1d</button>
-            </div>
-            <div class="flex items-center rounded border border-[#222B3B] bg-[#0D1421] p-0.5">
-              <button data-ctype="candles" class="ctype-btn p-1 rounded bg-[#3861FB] text-white cursor-pointer" title="Candles">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5v4"/><rect x="7" y="9" width="4" height="6" rx="1"/><path d="M9 15v4"/><path d="M17 3v2"/><rect x="15" y="5" width="4" height="8" rx="1"/><path d="M17 13v8"/></svg>
-              </button>
-              <button data-ctype="line" class="ctype-btn p-1 rounded text-[#808A9D] cursor-pointer" title="Line">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 8 13 13 9 9 2 16"/></svg>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- HTML5 Canvas Chart -->
-        <div id="chart-container" class="flex-1 min-h-0 relative overflow-hidden">
-          <canvas id="trading-chart" class="w-full h-full block cursor-crosshair"></canvas>
-          <div id="ohlc-tooltip" class="absolute top-2 left-3 flex items-center gap-3 text-[11px] mono pointer-events-none px-2 py-0.5 rounded border border-[#222B3B] bg-[#0D1421]/90 text-[#808A9D]"></div>
-        </div>
-
-        <!-- Bottom Panel: Portfolio & Trade History -->
-        <section class="h-[200px] shrink-0 bg-[#161D2B] border-t border-[#222B3B] flex flex-col">
-          <div class="h-[32px] shrink-0 border-b border-[#222B3B] px-3 flex items-center gap-5 text-[11px] font-semibold">
-            <button data-btab="portfolio" id="tab-portfolio" class="btab-btn h-full border-b-2 border-[#3861FB] text-[#3861FB] cursor-pointer whitespace-nowrap">Мой портфель (0)</button>
-            <button data-btab="history" id="tab-history" class="btab-btn h-full border-b-2 border-transparent text-[#808A9D] hover:text-white cursor-pointer whitespace-nowrap">История сделок (0)</button>
-          </div>
-          <div id="bottom-panel-body" class="flex-1 overflow-auto thin-scroll"></div>
-        </section>
-      </main>
-
-      <!-- RIGHT SIDEBAR: SPOT ORDER TICKET -->
-      <aside class="w-[285px] shrink-0 bg-[#161D2B] border-l border-[#222B3B] p-3 flex flex-col gap-3 overflow-y-auto thin-scroll">
-        <!-- BUY / SELL Tabs -->
-        <div class="grid grid-cols-2 rounded-lg border border-[#222B3B] bg-[#0D1421] p-1 text-[12px] font-bold">
-          <button id="btn-tab-buy" class="py-2 rounded-md bg-[#16C784] text-white transition-colors cursor-pointer">ПОКУПКА</button>
-          <button id="btn-tab-sell" class="py-2 rounded-md text-[#808A9D] hover:text-white transition-colors cursor-pointer">ПРОДАЖА</button>
-        </div>
-
-        <!-- Live Rate & Owned Coin Card -->
-        <div class="p-2.5 rounded-lg border border-[#222B3B] bg-[#0D1421] space-y-1.5 text-[11px]">
-          <div class="flex justify-between">
-            <span id="lbl-ticket-rate" class="text-[#808A9D]">Текущий курс</span>
-            <span id="val-ticket-rate" class="mono font-bold text-white">$0.00</span>
-          </div>
-          <div class="flex justify-between">
-            <span id="lbl-ticket-fiat-avail" class="text-[#808A9D]">Доступно на счёте</span>
-            <span id="val-ticket-fiat-avail" class="mono font-bold text-[#16C784]">0 Kč</span>
-          </div>
-          <div class="flex justify-between pt-1 border-t border-[#222B3B]">
-            <span id="lbl-ticket-owned" class="text-[#808A9D]">В наличии BTC</span>
-            <span class="text-right leading-tight">
-              <div id="val-ticket-owned-qty" class="mono font-bold text-white">0.000000</div>
-              <div id="val-ticket-owned-fiat" class="mono text-[10px] text-[#3861FB]">≈ 0 Kč</div>
-            </span>
-          </div>
-        </div>
-
-        <!-- Input Mode: Fiat Amount OR Coin Quantity -->
-        <div class="space-y-2.5">
-          <div>
-            <div class="flex justify-between text-[10px] mb-1">
-              <label id="lbl-input-fiat" class="font-semibold uppercase text-[#808A9D]">Сумма (CZK)</label>
-              <span id="lbl-input-fiat-hint" class="mono text-[#808A9D]"></span>
-            </div>
-            <input id="input-fiat" type="number" min="0" step="any" placeholder="0.00" class="w-full h-9 px-2.5 rounded-lg border border-[#222B3B] bg-[#0D1421] mono text-[13px] font-bold focus:outline-none focus:border-[#3861FB]" />
-          </div>
-
-          <div>
-            <div class="flex justify-between text-[10px] mb-1">
-              <label id="lbl-input-qty" class="font-semibold uppercase text-[#808A9D]">Количество (BTC)</label>
-            </div>
-            <input id="input-qty" type="number" min="0" step="any" placeholder="0.000000" class="w-full h-9 px-2.5 rounded-lg border border-[#222B3B] bg-[#0D1421] mono text-[13px] font-bold focus:outline-none focus:border-[#3861FB]" />
-          </div>
-
-          <!-- Quick % Buttons -->
-          <div class="grid grid-cols-4 gap-1">
-            <button data-pct="0.25" class="pct-btn py-1 rounded border border-[#222B3B] text-[10px] font-bold mono text-[#808A9D] hover:border-[#3861FB] hover:text-[#3861FB] cursor-pointer">25%</button>
-            <button data-pct="0.50" class="pct-btn py-1 rounded border border-[#222B3B] text-[10px] font-bold mono text-[#808A9D] hover:border-[#3861FB] hover:text-[#3861FB] cursor-pointer">50%</button>
-            <button data-pct="0.75" class="pct-btn py-1 rounded border border-[#222B3B] text-[10px] font-bold mono text-[#808A9D] hover:border-[#3861FB] hover:text-[#3861FB] cursor-pointer">75%</button>
-            <button data-pct="1.00" class="pct-btn py-1 rounded border border-[#222B3B] text-[10px] font-bold mono text-[#808A9D] hover:border-[#3861FB] hover:text-[#3861FB] cursor-pointer">100%</button>
-          </div>
-        </div>
-
-        <!-- Exact Summary Box -->
-        <div class="p-2.5 rounded-lg border border-[#222B3B] bg-[#0D1421] text-[11px] space-y-1.5 mt-1">
-          <div class="flex justify-between">
-            <span id="lbl-sum-action" class="text-[#808A9D]">Спишется со счёта</span>
-            <span id="val-sum-fiat" class="mono font-bold text-[#EA3943]">0 Kč</span>
-          </div>
-          <div class="flex justify-between">
-            <span id="lbl-sum-usd" class="text-[#808A9D]">Эквивалент в USD</span>
-            <span id="val-sum-usd" class="mono text-white">$0.00</span>
-          </div>
-          <div class="flex justify-between">
-            <span id="lbl-sum-coin" class="text-[#808A9D]">Вы получите</span>
-            <span id="val-sum-coin" class="mono font-bold text-[#16C784]">0.000000 BTC</span>
-          </div>
-        </div>
-
-        <!-- Execute Button -->
-        <button id="btn-execute" class="mt-auto w-full h-11 rounded-lg font-bold text-[13px] tracking-wide bg-[#16C784] hover:bg-[#13b074] text-white transition-all active:scale-[0.99] cursor-pointer">
-          КУПИТЬ BTC
-        </button>
-      </aside>
+      <div class="field">
+        <label data-i18n="amount">Сумма</label>
+        <input type="number" id="dep-amount" class="mono" placeholder="2000" min="1" />
+      </div>
+      <div class="presets" style="margin-bottom:14px">
+        <button class="preset-btn dep-q" data-v="1000">+1k</button>
+        <button class="preset-btn dep-q" data-v="5000">+5k</button>
+        <button class="preset-btn dep-q" data-v="20000">+20k</button>
+        <button class="preset-btn dep-q" data-v="100000">+100k</button>
+      </div>
+      <button class="btn-primary" id="btn-deposit" data-i18n="addFunds">Пополнить счёт</button>
     </div>
-  </div>
-
-  <!-- ================================================================ -->
-  <!-- 3. WALLET MODAL (Deposit / Withdraw)                             -->
-  <!-- ================================================================ -->
-  <div id="modal-wallet" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-    <div class="w-full max-w-[420px] rounded-xl border border-[#222B3B] bg-[#161D2B] shadow-2xl overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-[#222B3B] flex items-center justify-between">
-        <div id="lbl-wallet-title" class="font-bold text-[14px]">Кошелёк и Баланс</div>
-        <button id="btn-close-wallet" class="text-[#808A9D] hover:text-white cursor-pointer text-base">✕</button>
-      </div>
-      <div class="p-5 space-y-4">
-        <div class="p-3.5 rounded-lg border border-[#222B3B] bg-[#0D1421] flex items-center justify-between">
-          <div>
-            <div id="lbl-w-curbal" class="text-[10px] uppercase tracking-wider text-[#808A9D]">Текущий баланс</div>
-            <div id="val-w-bal" class="mono text-[20px] font-bold mt-0.5">0 Kč</div>
-          </div>
-          <div id="val-w-usd" class="mono text-[11px] text-[#808A9D]">≈ $0.00</div>
-        </div>
-
-        <div class="grid grid-cols-2 rounded-lg border border-[#222B3B] bg-[#0D1421] p-1 text-[12px] font-bold">
-          <button id="btn-wtab-dep" class="py-2 rounded bg-[#16C784] text-white cursor-pointer">Пополнить</button>
-          <button id="btn-wtab-wd" class="py-2 rounded text-[#808A9D] cursor-pointer">Вывести</button>
-        </div>
-
-        <!-- Deposit Form -->
-        <form id="form-deposit" class="space-y-3.5">
-          <div>
-            <label id="lbl-dep-cur" class="block text-[10px] font-semibold uppercase text-[#808A9D] mb-1.5">Валюта пополнения</label>
-            <div class="grid grid-cols-4 gap-1.5">
-              <button type="button" data-dcur="CZK" class="dcur-btn py-1.5 rounded border border-[#3861FB] bg-[#3861FB] text-white text-[11px] font-bold mono cursor-pointer">CZK Kč</button>
-              <button type="button" data-dcur="USD" class="dcur-btn py-1.5 rounded border border-[#222B3B] text-[#808A9D] text-[11px] font-bold mono cursor-pointer">USD $</button>
-              <button type="button" data-dcur="EUR" class="dcur-btn py-1.5 rounded border border-[#222B3B] text-[#808A9D] text-[11px] font-bold mono cursor-pointer">EUR €</button>
-              <button type="button" data-dcur="RUB" class="dcur-btn py-1.5 rounded border border-[#222B3B] text-[#808A9D] text-[11px] font-bold mono cursor-pointer">RUB ₽</button>
-            </div>
-          </div>
-
-          <div>
-            <label id="lbl-dep-amt" class="block text-[10px] font-semibold uppercase text-[#808A9D] mb-1.5">Сумма пополнения</label>
-            <input id="input-dep-amt" type="number" min="1" step="any" value="10000" class="w-full h-10 px-3 rounded-lg border border-[#222B3B] bg-[#0D1421] mono text-[16px] font-bold focus:outline-none focus:border-[#16C784]" />
-            <div id="dep-presets" class="grid grid-cols-3 gap-1.5 mt-2"></div>
-          </div>
-
-          <div class="flex justify-between text-[11px] text-[#808A9D] px-1">
-            <span id="lbl-dep-eq">Будет зачислено (USD):</span>
-            <span id="val-dep-usd" class="mono font-bold text-[#16C784]">$425.53</span>
-          </div>
-
-          <button id="btn-dep-submit" type="submit" class="w-full h-10 rounded-lg font-bold text-[13px] bg-[#16C784] hover:bg-[#13b074] text-white cursor-pointer">Пополнить баланс</button>
-        </form>
-
-        <!-- Withdraw Form -->
-        <form id="view-withdraw" class="hidden space-y-3.5">
-          <div class="p-3 rounded-lg border border-[#222B3B] bg-[#0D1421] space-y-1">
-            <div id="lbl-wd-path-title" class="text-[10px] font-semibold uppercase tracking-wider text-[#808A9D]">Путь вывода</div>
-            <div class="flex items-center gap-2 text-[12px] font-bold text-white">
-              <span class="text-[#3861FB]">→</span>
-              <span id="lbl-wd-path-val">Мой основной сберегательный счет CoinMarketCap</span>
-            </div>
-          </div>
-
-          <div>
-            <div class="flex justify-between items-center mb-1.5">
-              <label id="lbl-wd-amt" class="block text-[10px] font-semibold uppercase text-[#808A9D]">Сумма вывода</label>
-              <button type="button" id="btn-wd-max" class="text-[10px] font-bold text-[#3861FB] hover:underline cursor-pointer">MAX</button>
-            </div>
-            <input id="input-wd-amt" type="number" min="0" step="any" placeholder="0.00" class="w-full h-10 px-3 rounded-lg border border-[#222B3B] bg-[#0D1421] mono text-[16px] font-bold focus:outline-none focus:border-[#EA3943]" />
-            <div class="flex justify-between text-[11px] text-[#808A9D] mt-1.5 px-1">
-              <span id="lbl-wd-eq">Эквивалент (USD):</span>
-              <span id="val-wd-usd" class="mono font-bold text-white">$0.00</span>
-            </div>
-          </div>
-
-          <button id="btn-wd-submit" type="submit" class="w-full h-10 rounded-lg font-bold text-[13px] bg-[#EA3943] hover:bg-[#d33039] text-white transition-colors cursor-pointer">
-            Подтвердить вывод
-          </button>
-
-          <div id="wd-success-msg" class="hidden p-3 rounded-lg bg-[#16C784]/15 border border-[#16C784]/40 text-[#16C784] text-[12px] font-semibold text-center leading-snug">
-            Заявка на вывод успешно выставлена, ожидайте поступлений средств на счету.
-          </div>
-        </form>
+    <div id="wallet-wd-body" style="display:none">
+      <div class="lock-box">
+        <h3 data-i18n="wdLocked">Вывод заблокирован</h3>
+        <p style="font-size:12px;color:var(--muted)" data-i18n="wdDate">Доступно с 30.12.2026</p>
+        <div class="countdown mono" id="wd-countdown">--d --h --m --s</div>
       </div>
     </div>
   </div>
+</div>
 
-  <!-- TOAST CONTAINER -->
-  <div id="toast-container" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-1.5 pointer-events-none"></div>
+<!-- Firebase Compat SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
-  <!-- ================================================================ -->
-  <!-- 4. APPLICATION JAVASCRIPT                                        -->
-  <!-- ================================================================ -->
-  <script>
-    const firebaseConfig = {
-      apiKey: "AIzaSyBG87TSTfLxX8XWYzRtUt9k1T69MBo43Oo",
-      authDomain: "cryptolionterm.firebaseapp.com",
-      databaseURL: "https://cryptolionterm-default-rtdb.firebaseio.com",
-      projectId: "cryptolionterm",
-      storageBucket: "cryptolionterm.firebasestorage.app",
-      messagingSenderId: "1047696361105",
-      appId: "1:1047696361105:web:27540358d306bb2b27e130",
-      measurementId: "G-EXLYYWCS6R"
-    };
+<script>
+// ===== FIREBASE CONFIG =====
+const firebaseConfig = {
+  apiKey: "AIzaSyBG87TSTfLxX8XWYzRtUt9k1T69MBo43Oo",
+  authDomain: "cryptolionterm.firebaseapp.com",
+  databaseURL: "https://cryptolionterm-default-rtdb.firebaseio.com",
+  projectId: "cryptolionterm",
+  storageBucket: "cryptolionterm.firebasestorage.app",
+  messagingSenderId: "1047696361105",
+  appId: "1:1047696361105:web:27540358d306bb2b27e130",
+  measurementId: "G-EXLYYWCS6R"
+};
+let fbAuth = null, fbDb = null;
+try {
+  firebase.initializeApp(firebaseConfig);
+  fbAuth = firebase.auth();
+  fbDb = firebase.database();
+} catch (e) { console.warn('Firebase fallback localStorage', e); }
 
-    let fbAuth = null;
-    let fbDb = null;
+// ===== I18N =====
+const I18N = {
+  ru: {
+    authSub: 'Вход в торговый терминал', login: 'Вход', register: 'Регистрация',
+    password: 'Пароль', loginBtn: 'Войти', regBtn: 'Создать аккаунт',
+    balance: 'Баланс', market: 'Рынок', chart: 'График', trade: 'Сделка',
+    portfolio: 'Портфель', history: 'История', buy: 'Купить', sell: 'Продать',
+    amount: 'Сумма', asset: 'Актив', livePrice: 'Курс', youHave: 'В наличии',
+    liveValue: 'Стоимость', pnl: 'PnL', wallet: 'Кошелёк', deposit: 'Пополнить',
+    withdraw: 'Вывод', currency: 'Валюта', addFunds: 'Пополнить счёт',
+    wdLocked: 'Вывод временно заблокирован', wdDate: 'Доступно с 30.12.2026',
+    emptyPos: 'Пока нет открытых активов', emptyHist: 'История сделок пуста',
+    noMoney: 'Недостаточно средств на счёте', noCoin: 'Недостаточно монет для продажи',
+    bought: 'Куплено', sold: 'Продано', deposited: 'Пополнено'
+  },
+  cs: {
+    authSub: 'Přihlášení do obchodního terminálu', login: 'Přihlásit', register: 'Registrace',
+    password: 'Heslo', loginBtn: 'Přihlásit se', regBtn: 'Vytvořit účet',
+    balance: 'Zůstatek', market: 'Trh', chart: 'Graf', trade: 'Obchod',
+    portfolio: 'Portfolio', history: 'Historie', buy: 'Koupit', sell: 'Prodat',
+    amount: 'Částka', asset: 'Aktivum', livePrice: 'Kurz', youHave: 'Máte',
+    liveValue: 'Hodnota', pnl: 'PnL', wallet: 'Peněženka', deposit: 'Vklad',
+    withdraw: 'Výběr', currency: 'Měna', addFunds: 'Vložit prostředky',
+    wdLocked: 'Výběr je dočasně uzamčen', wdDate: 'Dostupné od 30.12.2026',
+    emptyPos: 'Zatím nemáte žádná aktiva', emptyHist: 'Historie obchodů je prázdná',
+    noMoney: 'Nedostatek prostředků na účtu', noCoin: 'Nedostatek mincí k prodeji',
+    bought: 'Koupeno', sold: 'Prodáno', deposited: 'Vloženo'
+  },
+  en: {
+    authSub: 'Sign in to trading terminal', login: 'Login', register: 'Register',
+    password: 'Password', loginBtn: 'Sign In', regBtn: 'Create Account',
+    balance: 'Balance', market: 'Market', chart: 'Chart', trade: 'Trade',
+    portfolio: 'Portfolio', history: 'History', buy: 'Buy', sell: 'Sell',
+    amount: 'Amount', asset: 'Asset', livePrice: 'Live Price', youHave: 'Available',
+    liveValue: 'Value', pnl: 'PnL', wallet: 'Wallet', deposit: 'Deposit',
+    withdraw: 'Withdraw', currency: 'Currency', addFunds: 'Deposit Funds',
+    wdLocked: 'Withdrawals are locked', wdDate: 'Available on 30.12.2026',
+    emptyPos: 'No open holdings yet', emptyHist: 'No trade history yet',
+    noMoney: 'Insufficient account balance', noCoin: 'Insufficient coins to sell',
+    bought: 'Bought', sold: 'Sold', deposited: 'Deposited'
+  }
+};
+
+// ===== FX RATES (per 1 USD) =====
+const FX = { USD: 1, EUR: 0.92, CZK: 23.8, RUB: 95.5 };
+const CURR_LIST = ['CZK', 'USD', 'EUR', 'RUB'];
+
+// ===== COINS =====
+const COINS = [
+  { sym: 'BTC', name: 'Bitcoin', price: 96420, chg: 1.84 },
+  { sym: 'ETH', name: 'Ethereum', price: 3420, chg: 0.95 },
+  { sym: 'SOL', name: 'Solana', price: 214.5, chg: 3.12 },
+  { sym: 'BNB', name: 'BNB', price: 695.2, chg: -0.45 },
+  { sym: 'XRP', name: 'XRP', price: 2.38, chg: 2.15 },
+  { sym: 'DOGE', name: 'Dogecoin', price: 0.365, chg: -1.10 },
+  { sym: 'ADA', name: 'Cardano', price: 0.98, chg: 0.62 },
+  { sym: 'TON', name: 'Toncoin', price: 5.84, chg: 1.44 },
+  { sym: 'AVAX', name: 'Avalanche', price: 42.1, chg: -0.82 },
+  { sym: 'LINK', name: 'Chainlink', price: 23.4, chg: 2.75 }
+];
+
+// ===== STATE =====
+let state = {
+  lang: 'ru',
+  curr: 'CZK',
+  selected: 'BTC',
+  side: 'buy',
+  authMode: 'login',
+  user: null,
+  balanceUSD: 0,
+  holdings: {}, // { BTC: { qty: 0, avgCostUSD: 0 } }
+  history: [],
+  ptab: 'holdings',
+  candles: {}
+};
+
+// Generate initial candle history for each coin
+COINS.forEach(c => {
+  const arr = [];
+  let p = c.price * 0.985;
+  for (let i = 0; i < 45; i++) {
+    const o = p;
+    const cl = o * (1 + (Math.random() - 0.49) * 0.004);
+    const h = Math.max(o, cl) * (1 + Math.random() * 0.002);
+    const l = Math.min(o, cl) * (1 - Math.random() * 0.002);
+    arr.push({ o, h, l, c: cl });
+    p = cl;
+  }
+  arr[arr.length - 1].c = c.price;
+  state.candles[c.sym] = arr;
+});
+
+function t(k) { return (I18N[state.lang] && I18N[state.lang][k]) || k; }
+function fmtMoney(usd) {
+  const v = usd * FX[state.curr];
+  return v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + state.curr;
+}
+function fmtUSD(v) {
+  if (v >= 100) return '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return '$' + v.toFixed(4);
+}
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.style.display = 'block';
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.style.display = 'none', 2600);
+}
+function applyI18n() {
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const k = el.getAttribute('data-i18n');
+    el.textContent = t(k);
+  });
+  document.getElementById('hdr-lang').textContent = state.lang.toUpperCase();
+  document.getElementById('hdr-curr').textContent = state.curr;
+  document.getElementById('order-curr-lbl').textContent = state.curr;
+  document.getElementById('auth-submit').textContent = state.authMode === 'login' ? t('loginBtn') : t('regBtn');
+  updateOrderButton();
+}
+
+// ===== PERSISTENCE =====
+function storageKey() { return 'cmc_xtrade_user_' + (state.user ? state.user.uid : 'guest'); }
+function saveUserData() {
+  if (!state.user) return;
+  const payload = { balanceUSD: state.balanceUSD, holdings: state.holdings, history: state.history.slice(0, 60) };
+  localStorage.setItem(storageKey(), JSON.stringify(payload));
+  if (fbDb && !state.user.localOnly) {
+    fbDb.ref('users/' + state.user.uid).set(payload).catch(() => {});
+  }
+}
+function loadUserData(cb) {
+  const localRaw = localStorage.getItem(storageKey());
+  if (localRaw) {
     try {
-      if (typeof firebase !== 'undefined') {
-        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-        fbAuth = firebase.auth();
-        fbDb = firebase.database();
+      const d = JSON.parse(localRaw);
+      state.balanceUSD = d.balanceUSD || 0;
+      state.holdings = d.holdings || {};
+      state.history = d.history || [];
+    } catch {}
+  }
+  if (fbDb && state.user && !state.user.localOnly) {
+    fbDb.ref('users/' + state.user.uid).once('value').then(snap => {
+      const d = snap.val();
+      if (d) {
+        state.balanceUSD = d.balanceUSD || 0;
+        state.holdings = d.holdings || {};
+        state.history = d.history || [];
       }
-    } catch {
-      fbAuth = null;
-      fbDb = null;
+      cb();
+    }).catch(() => cb());
+  } else {
+    cb();
+  }
+}
+
+// ===== AUTH LOGIC =====
+document.querySelectorAll('.lang-btn').forEach(b => {
+  b.addEventListener('click', () => {
+    state.lang = b.dataset.lang;
+    document.querySelectorAll('.lang-btn').forEach(x => x.classList.toggle('active', x === b));
+    applyI18n();
+  });
+});
+document.getElementById('tab-login').onclick = () => {
+  state.authMode = 'login';
+  document.getElementById('tab-login').classList.add('active');
+  document.getElementById('tab-register').classList.remove('active');
+  applyI18n();
+};
+document.getElementById('tab-register').onclick = () => {
+  state.authMode = 'register';
+  document.getElementById('tab-register').classList.add('active');
+  document.getElementById('tab-login').classList.remove('active');
+  applyI18n();
+};
+document.getElementById('auth-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('auth-email').value.trim();
+  const pass = document.getElementById('auth-pass').value;
+  const errEl = document.getElementById('auth-err');
+  errEl.textContent = '';
+  try {
+    if (fbAuth) {
+      let cred;
+      if (state.authMode === 'login') cred = await fbAuth.signInWithEmailAndPassword(email, pass);
+      else cred = await fbAuth.createUserWithEmailAndPassword(email, pass);
+      enterApp({ uid: cred.user.uid, email: cred.user.email, localOnly: false });
+    } else {
+      throw new Error('local');
     }
+  } catch (err) {
+    // Fallback local account so it works even offline/blocked
+    const uid = 'local_' + btoa(email).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16);
+    enterApp({ uid, email, localOnly: true });
+  }
+};
+function enterApp(user) {
+  state.user = user;
+  state.balanceUSD = 0;
+  state.holdings = {};
+  state.history = [];
+  loadUserData(() => {
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    applyI18n();
+    renderAll();
+    connectLivePrices();
+    setTimeout(drawChart, 50);
+  });
+}
+document.getElementById('btn-logout').onclick = () => {
+  if (fbAuth) fbAuth.signOut().catch(() => {});
+  state.user = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+};
 
-    const CURRENCIES = {
-      CZK: { code: 'CZK', symbol: 'Kč', rate: 23.5, presets: [1000, 10000, 50000] },
-      USD: { code: 'USD', symbol: '$', rate: 1.0, presets: [100, 1000, 5000] },
-      EUR: { code: 'EUR', symbol: '€', rate: 0.92, presets: [100, 1000, 5000] },
-      RUB: { code: 'RUB', symbol: '₽', rate: 95.0, presets: [5000, 25000, 100000] }
+// ===== RENDER =====
+function renderAll() {
+  document.getElementById('hdr-balance').textContent = fmtMoney(state.balanceUSD);
+  renderCoinList();
+  renderChartHeader();
+  renderTicket();
+  renderPortfolio('desktop-pos-body');
+  renderPortfolio('mobile-pos-body');
+}
+
+function renderCoinList() {
+  const q = (document.getElementById('search-coin').value || '').toLowerCase();
+  const list = document.getElementById('coin-list');
+  list.innerHTML = COINS.filter(c => c.sym.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)).map(c => {
+    const cls = c.chg >= 0 ? 'up' : 'down';
+    const act = c.sym === state.selected ? 'active' : '';
+    return `<div class="coin-row ${act}" onclick="selectCoin('${c.sym}')">
+      <div><div class="coin-sym">${c.sym}/USDT</div><div class="coin-name">${c.name}</div></div>
+      <div><div class="coin-price mono">${fmtUSD(c.price)}</div><div class="coin-chg mono ${cls}">${c.chg >= 0 ? '+' : ''}${c.chg.toFixed(2)}%</div></div>
+    </div>`;
+  }).join('');
+}
+
+window.selectCoin = function(sym) {
+  state.selected = sym;
+  renderAll();
+  drawChart();
+  // On mobile, jump to chart smoothly
+  if (window.innerWidth <= 900) switchMobileTab('col-chart');
+};
+
+function renderChartHeader() {
+  const c = COINS.find(x => x.sym === state.selected);
+  document.getElementById('c-sym').textContent = c.sym + '/USDT';
+  document.getElementById('c-price').textContent = fmtUSD(c.price);
+  const el = document.getElementById('c-chg');
+  el.textContent = (c.chg >= 0 ? '+' : '') + c.chg.toFixed(2) + '%';
+  el.className = 'coin-chg mono ' + (c.chg >= 0 ? 'up' : 'down');
+}
+
+function updateOrderButton() {
+  const btn = document.getElementById('exec-trade');
+  btn.className = 'trade-btn ' + state.side;
+  btn.textContent = (state.side === 'buy' ? t('buy') : t('sell')) + ' ' + state.selected;
+}
+
+function renderTicket() {
+  const c = COINS.find(x => x.sym === state.selected);
+  const h = state.holdings[c.sym] || { qty: 0, avgCostUSD: 0 };
+  const valUSD = h.qty * c.price;
+  const pnlUSD = h.qty > 0 ? (c.price - h.avgCostUSD) * h.qty : 0;
+  document.getElementById('sum-sym').textContent = c.sym;
+  document.getElementById('sum-price').textContent = fmtUSD(c.price);
+  document.getElementById('sum-have').textContent = h.qty.toFixed(6) + ' ' + c.sym;
+  document.getElementById('sum-val').textContent = fmtMoney(valUSD);
+  const pnlEl = document.getElementById('sum-pnl');
+  pnlEl.textContent = (pnlUSD >= 0 ? '+' : '') + fmtMoney(pnlUSD);
+  pnlEl.className = pnlUSD >= 0 ? 'up' : 'down';
+  updateOrderButton();
+}
+
+function renderPortfolio(containerId) {
+  const box = document.getElementById(containerId);
+  if (!box) return;
+  if (state.ptab === 'holdings') {
+    const entries = Object.entries(state.holdings).filter(([, h]) => h.qty > 0.0000001);
+    if (!entries.length) { box.innerHTML = `<div class="empty-state">${t('emptyPos')}</div>`; return; }
+    box.innerHTML = entries.map(([sym, h]) => {
+      const c = COINS.find(x => x.sym === sym) || { price: h.avgCostUSD };
+      const valUSD = h.qty * c.price;
+      const pnlUSD = (c.price - h.avgCostUSD) * h.qty;
+      const cls = pnlUSD >= 0 ? 'up' : 'down';
+      return `<div class="pos-item" onclick="selectCoin('${sym}')" style="cursor:pointer">
+        <div><strong>${sym}</strong><div class="coin-name mono">${h.qty.toFixed(6)}</div></div>
+        <div style="text-align:right">
+          <div class="mono"><strong>${fmtMoney(valUSD)}</strong></div>
+          <div class="mono ${cls}" style="font-size:11px">${pnlUSD >= 0 ? '+' : ''}${fmtMoney(pnlUSD)}</div>
+        </div>
+      </div>`;
+    }).join('');
+  } else {
+    if (!state.history.length) { box.innerHTML = `<div class="empty-state">${t('emptyHist')}</div>`; return; }
+    box.innerHTML = state.history.map(item => {
+      const cls = item.side === 'buy' ? 'up' : 'down';
+      return `<div class="pos-item">
+        <div><strong class="${cls}">${item.side.toUpperCase()} ${item.sym}</strong><div class="coin-name">${item.time}</div></div>
+        <div style="text-align:right" class="mono"><div>${fmtMoney(item.usd)}</div><div class="coin-name">${item.qty.toFixed(6)}</div></div>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ===== TRADE EXECUTION (EXACT SPOT ACCOUNTING) =====
+document.getElementById('btn-side-buy').onclick = () => {
+  state.side = 'buy';
+  document.getElementById('btn-side-buy').classList.add('active');
+  document.getElementById('btn-side-sell').classList.remove('active');
+  updateOrderButton();
+};
+document.getElementById('btn-side-sell').onclick = () => {
+  state.side = 'sell';
+  document.getElementById('btn-side-sell').classList.add('active');
+  document.getElementById('btn-side-buy').classList.remove('active');
+  updateOrderButton();
+};
+document.querySelectorAll('.preset-btn[data-pct]').forEach(b => {
+  b.onclick = () => {
+    const pct = parseFloat(b.dataset.pct);
+    const c = COINS.find(x => x.sym === state.selected);
+    let maxUSD = state.balanceUSD;
+    if (state.side === 'sell') {
+      const h = state.holdings[c.sym] || { qty: 0 };
+      maxUSD = h.qty * c.price;
+    }
+    const amtCurr = maxUSD * FX[state.curr] * pct;
+    document.getElementById('order-amount').value = amtCurr > 0 ? amtCurr.toFixed(2) : '';
+  };
+});
+
+document.getElementById('exec-trade').onclick = () => {
+  const amtCurr = parseFloat(document.getElementById('order-amount').value);
+  if (!amtCurr || amtCurr <= 0) return;
+  const usd = amtCurr / FX[state.curr];
+  const c = COINS.find(x => x.sym === state.selected);
+  const qty = usd / c.price;
+
+  if (state.side === 'buy') {
+    if (usd > state.balanceUSD + 0.0001) { toast(t('noMoney')); return; }
+    state.balanceUSD = Math.max(0, state.balanceUSD - usd);
+    const cur = state.holdings[c.sym] || { qty: 0, avgCostUSD: 0 };
+    const totalCost = cur.qty * cur.avgCostUSD + usd;
+    cur.qty += qty;
+    cur.avgCostUSD = totalCost / cur.qty;
+    state.holdings[c.sym] = cur;
+    toast(`${t('bought')} ${qty.toFixed(6)} ${c.sym} (-${fmtMoney(usd)})`);
+  } else {
+    const cur = state.holdings[c.sym] || { qty: 0, avgCostUSD: 0 };
+    const sellQty = Math.min(qty, cur.qty);
+    if (sellQty <= 0.0000001 || usd > cur.qty * c.price + 0.05) { toast(t('noCoin')); return; }
+    const proceedsUSD = sellQty * c.price;
+    cur.qty = Math.max(0, cur.qty - sellQty);
+    if (cur.qty < 0.0000001) delete state.holdings[c.sym];
+    else state.holdings[c.sym] = cur;
+    state.balanceUSD += proceedsUSD;
+    toast(`${t('sold')} ${sellQty.toFixed(6)} ${c.sym} (+${fmtMoney(proceedsUSD)})`);
+  }
+
+  state.history.unshift({
+    side: state.side, sym: c.sym, qty, usd,
+    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  });
+  document.getElementById('order-amount').value = '';
+  saveUserData();
+  renderAll();
+};
+
+// ===== WALLET MODAL =====
+document.getElementById('open-wallet').onclick = () => document.getElementById('wallet-modal').classList.add('open');
+document.getElementById('close-wallet').onclick = () => document.getElementById('wallet-modal').classList.remove('open');
+document.getElementById('wtab-dep').onclick = () => {
+  document.getElementById('wtab-dep').classList.add('active');
+  document.getElementById('wtab-wd').classList.remove('active');
+  document.getElementById('wallet-dep-body').style.display = 'block';
+  document.getElementById('wallet-wd-body').style.display = 'none';
+};
+document.getElementById('wtab-wd').onclick = () => {
+  document.getElementById('wtab-wd').classList.add('active');
+  document.getElementById('wtab-dep').classList.remove('active');
+  document.getElementById('wallet-dep-body').style.display = 'none';
+  document.getElementById('wallet-wd-body').style.display = 'block';
+};
+document.querySelectorAll('.dep-q').forEach(b => {
+  b.onclick = () => document.getElementById('dep-amount').value = b.dataset.v;
+});
+document.getElementById('btn-deposit').onclick = () => {
+  const amt = parseFloat(document.getElementById('dep-amount').value);
+  const curr = document.getElementById('dep-curr').value;
+  if (!amt || amt <= 0) return;
+  state.balanceUSD += amt / FX[curr];
+  state.curr = curr;
+  saveUserData();
+  applyI18n();
+  renderAll();
+  document.getElementById('dep-amount').value = '';
+  document.getElementById('wallet-modal').classList.remove('open');
+  toast(`${t('deposited')} +${amt.toLocaleString()} ${curr}`);
+};
+
+// Countdown to 30.12.2026
+setInterval(() => {
+  const target = new Date('2026-12-30T00:00:00').getTime();
+  const diff = Math.max(0, target - Date.now());
+  const d = Math.floor(diff / 86400000);
+  const h = Math.floor((diff % 86400000) / 3600000);
+  const m = Math.floor((diff % 3600000) / 60000);
+  const s = Math.floor((diff % 60000) / 1000);
+  const el = document.getElementById('wd-countdown');
+  if (el) el.textContent = `${d}d ${h}h ${m}m ${s}s`;
+}, 1000);
+
+// ===== HEADER SWITCHERS & TABS =====
+document.getElementById('hdr-lang').onclick = () => {
+  const arr = ['ru', 'cs', 'en'];
+  state.lang = arr[(arr.indexOf(state.lang) + 1) % arr.length];
+  applyI18n();
+  renderAll();
+};
+document.getElementById('hdr-curr').onclick = () => {
+  state.curr = CURR_LIST[(CURR_LIST.indexOf(state.curr) + 1) % CURR_LIST.length];
+  applyI18n();
+  renderAll();
+};
+document.getElementById('search-coin').oninput = renderCoinList;
+
+function switchMobileTab(id) {
+  document.querySelectorAll('.col').forEach(c => c.classList.toggle('m-active', c.id === id));
+  document.querySelectorAll('.mnav-btn').forEach(b => b.classList.toggle('active', b.dataset.target === id));
+  if (id === 'col-chart') setTimeout(drawChart, 30);
+}
+document.querySelectorAll('.mnav-btn').forEach(b => {
+  b.onclick = () => switchMobileTab(b.dataset.target);
+});
+document.querySelectorAll('[data-ptab],[data-mtab]').forEach(b => {
+  b.onclick = () => {
+    state.ptab = b.dataset.ptab || b.dataset.mtab;
+    document.querySelectorAll('[data-ptab],[data-mtab]').forEach(x => x.classList.toggle('active', (x.dataset.ptab || x.dataset.mtab) === state.ptab));
+    renderPortfolio('desktop-pos-body');
+    renderPortfolio('mobile-pos-body');
+  };
+});
+
+// ===== LIVE CHART (CANVAS) =====
+function drawChart() {
+  const canvas = document.getElementById('chart');
+  if (!canvas || !canvas.parentElement) return;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const data = state.candles[state.selected] || [];
+  if (!data.length) return;
+  const W = rect.width, H = rect.height;
+  const padR = 64, padT = 16, padB = 20;
+  let min = Infinity, max = -Infinity;
+  data.forEach(d => { if (d.l < min) min = d.l; if (d.h > max) max = d.h; });
+  const range = (max - min) || 1;
+  min -= range * 0.08; max += range * 0.08;
+  const toY = p => padT + (1 - (p - min) / (max - min)) * (H - padT - padB);
+
+  // Grid
+  ctx.strokeStyle = 'rgba(30,41,59,0.7)';
+  ctx.lineWidth = 1;
+  ctx.font = '10px JetBrains Mono, monospace';
+  ctx.fillStyle = '#64748b';
+  for (let i = 0; i <= 4; i++) {
+    const p = min + (max - min) * (i / 4);
+    const y = toY(p);
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillText(p >= 100 ? p.toFixed(0) : p.toFixed(3), W - padR + 6, y + 3);
+  }
+
+  // Candles
+  const cw = (W - padR - 10) / data.length;
+  data.forEach((d, i) => {
+    const x = 6 + i * cw + cw / 2;
+    const isUp = d.c >= d.o;
+    const color = isUp ? '#16c784' : '#ea3943';
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.moveTo(x, toY(d.h)); ctx.lineTo(x, toY(d.l)); ctx.stroke();
+    const yO = toY(d.o), yC = toY(d.c);
+    const bh = Math.max(2, Math.abs(yC - yO));
+    ctx.fillRect(x - Math.max(1.5, cw * 0.3), Math.min(yO, yC), Math.max(3, cw * 0.6), bh);
+  });
+
+  // Live price line
+  const last = data[data.length - 1].c;
+  const ly = toY(last);
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = '#3861fb';
+  ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(W - padR, ly); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#3861fb';
+  ctx.fillRect(W - padR, ly - 9, padR - 2, 18);
+  ctx.fillStyle = '#fff';
+  ctx.fillText(last >= 100 ? last.toFixed(1) : last.toFixed(3), W - padR + 5, ly + 3);
+}
+window.addEventListener('resize', drawChart);
+
+// ===== LIVE PRICES (BINANCE WEBSOCKET + MICRO-TICK FALLBACK) =====
+let wsConnected = false;
+function connectLivePrices() {
+  try {
+    const streams = COINS.map(c => c.sym.toLowerCase() + 'usdt@miniTicker').join('/');
+    const ws = new WebSocket('wss://stream.binance.com:9443/stream?streams=' + streams);
+    ws.onopen = () => { wsConnected = true; };
+    ws.onmessage = (ev) => {
+      const msg = JSON.parse(ev.data);
+      const d = msg.data;
+      if (!d || !d.s) return;
+      const sym = d.s.replace('USDT', '');
+      const coin = COINS.find(x => x.sym === sym);
+      if (!coin) return;
+      const p = parseFloat(d.c);
+      const o = parseFloat(d.o);
+      coin.price = p;
+      coin.chg = o ? ((p - o) / o) * 100 : coin.chg;
+      updateLastCandle(sym, p);
+      if (sym === state.selected) { renderChartHeader(); renderTicket(); drawChart(); }
     };
+    ws.onerror = () => { wsConnected = false; };
+    ws.onclose = () => { wsConnected = false; };
+  } catch { wsConnected = false; }
+}
 
-    const I18N = {
-      ru: {
-        sub: 'Spot Терминал', loginTab: 'Вход', regTab: 'Регистрация',
-        email: 'Электронная почта', pass: 'Пароль',
-        submitLogin: 'Войти в терминал', submitReg: 'Создать аккаунт',
-        gateNote: 'Начальный баланс нового аккаунта: <strong class="text-white mono">0.00</strong>. Пополнение доступно после входа.',
-        balance: 'Баланс', totalPort: 'Весь портфель', inCoins: 'В монетах',
-        search: 'Поиск (BTC, ETH...)', mwInst: 'Монета', mwPrice: 'Курс / 24ч',
-        tabPort: 'Мой портфель', tabHist: 'История сделок',
-        buyTab: 'ПОКУПКА', sellTab: 'ПРОДАЖА',
-        rate: 'Текущий курс', avail: 'Доступно на счёте', owned: 'В наличии',
-        amount: 'Сумма', qty: 'Количество',
-        deductLabel: 'Спишется со счёта', creditLabel: 'Зачислится на счёт',
-        usdEq: 'Эквивалент в USD', youGet: 'Вы получите', youSell: 'Вы продаёте',
-        buyBtn: 'КУПИТЬ', sellBtn: 'ПРОДАТЬ',
-        noHoldings: 'У вас пока нет купленных монет. Пополните баланс и купите первую монету.',
-        noHistory: 'История сделок пуста.',
-        colCoin: 'Монета', colQty: 'Кол-во', colPrice: 'Курс', colValue: 'Стоимость', colAction: 'Действие',
-        colTime: 'Время', colType: 'Тип', colTotal: 'Сумма',
-        quickSell: 'Продать',
-        walletTitle: 'Кошелёк и Баланс', curBal: 'Текущий баланс', deposit: 'Пополнить', withdraw: 'Вывести',
-        depCur: 'Валюта пополнения', depAmt: 'Сумма пополнения', depEq: 'Будет зачислено (USD):', depBtn: 'Пополнить баланс',
-        wdPathTitle: 'Путь вывода',
-        wdPathVal: 'Мой основной сберегательный счет CoinMarketCap',
-        wdAmt: 'Сумма вывода',
-        wdEq: 'Эквивалент (USD):',
-        wdBtn: 'Подтвердить вывод',
-        wdSuccess: 'Заявка на вывод успешно выставлена, ожидайте поступлений средств на счету.',
-        errWdAmt: 'Введите корректную сумму вывода (не больше текущего баланса).',
-        errNoFunds: 'Недостаточно средств на счёте. Пополните баланс.',
-        errNoCoin: 'Недостаточно монет для продажи.',
-        errZero: 'Укажите сумму или количество больше 0.',
-        errAuth: 'Введите корректный email и пароль (мин. 6 символов).',
-        errExists: 'Аккаунт с таким email уже существует.',
-        errWrong: 'Неверный email или пароль.',
-        okBuy: (q, sym, fiat) => `Куплено ${q} ${sym}. Списано ${fiat}`,
-        okSell: (q, sym, fiat) => `Продано ${q} ${sym}. Зачислено ${fiat} на счёт`,
-        okDep: (fiat) => `Баланс пополнен на ${fiat}`
-      },
-      cs: {
-        sub: 'Spot Terminál', loginTab: 'Přihlášení', regTab: 'Registrace',
-        email: 'E-mailová adresa', pass: 'Heslo',
-        submitLogin: 'Přihlásit se', submitReg: 'Vytvořit účet',
-        gateNote: 'Počáteční zůstatek nového účtu: <strong class="text-white mono">0.00</strong>. Vklad je dostupný po přihlášení.',
-        balance: 'Zůstatek', totalPort: 'Celkem portfolio', inCoins: 'V mincích',
-        search: 'Hledat (BTC, ETH...)', mwInst: 'Měna', mwPrice: 'Kurz / 24h',
-        tabPort: 'Moje portfolio', tabHist: 'Historie obchodů',
-        buyTab: 'NÁKUP', sellTab: 'PRODEJ',
-        rate: 'Aktuální kurz', avail: 'Dostupné na účtu', owned: 'Vlastněno',
-        amount: 'Částka', qty: 'Množství',
-        deductLabel: 'Odečte se z účtu', creditLabel: 'Připíše se na účet',
-        usdEq: 'Ekvivalent v USD', youGet: 'Získáte', youSell: 'Prodáváte',
-        buyBtn: 'KOUPIT', sellBtn: 'PRODAT',
-        noHoldings: 'Zatím nemáte žádné mince. Vložte prostředky a nakupte první minci.',
-        noHistory: 'Historie obchodů je prázdná.',
-        colCoin: 'Měna', colQty: 'Množství', colPrice: 'Kurz', colValue: 'Hodnota', colAction: 'Akce',
-        colTime: 'Čas', colType: 'Typ', colTotal: 'Částka',
-        quickSell: 'Prodat',
-        walletTitle: 'Peněženka & Zůstatek', curBal: 'Aktuální zůstatek', deposit: 'Vložit', withdraw: 'Vybrat',
-        depCur: 'Měna vkladu', depAmt: 'Částka k vložení', depEq: 'Bude připsáno (USD):', depBtn: 'Vložit prostředky',
-        wdPathTitle: 'Cesta výběru',
-        wdPathVal: 'Můj hlavní spořicí účet CoinMarketCap',
-        wdAmt: 'Částka k výběru',
-        wdEq: 'Ekvivalent (USD):',
-        wdBtn: 'Potvrdit výběr',
-        wdSuccess: 'Žádost o výběr byla úspěšně podána, vyčkejte na připsání prostředků na účet.',
-        errWdAmt: 'Zadejte platnou částku k výběru (nepřesahující zůstatek).',
-        errNoFunds: 'Nedostatek prostředků na účtu. Vložte zůstatek.',
-        errNoCoin: 'Nedostatek mincí k prodeji.',
-        errZero: 'Zadejte částku nebo množství větší než 0.',
-        errAuth: 'Zadejte platný e-mail a heslo (min. 6 znaků).',
-        errExists: 'Účet s tímto e-mailem již existuje.',
-        errWrong: 'Nesprávný e-mail nebo heslo.',
-        okBuy: (q, sym, fiat) => `Koupeno ${q} ${sym}. Odečteno ${fiat}`,
-        okSell: (q, sym, fiat) => `Prodáno ${q} ${sym}. Připsáno ${fiat} na účet`,
-        okDep: (fiat) => `Zůstatek navýšen o ${fiat}`
-      },
-      en: {
-        sub: 'Spot Terminal', loginTab: 'Sign In', regTab: 'Register',
-        email: 'Email address', pass: 'Password',
-        submitLogin: 'Sign In', submitReg: 'Create Account',
-        gateNote: 'New accounts start with <strong class="text-white mono">0.00</strong> balance. Deposit after signing in.',
-        balance: 'Balance', totalPort: 'Total Portfolio', inCoins: 'In Coins',
-        search: 'Search (BTC, ETH...)', mwInst: 'Coin', mwPrice: 'Price / 24h',
-        tabPort: 'My Portfolio', tabHist: 'Trade History',
-        buyTab: 'BUY', sellTab: 'SELL',
-        rate: 'Current Rate', avail: 'Available Cash', owned: 'Owned',
-        amount: 'Amount', qty: 'Quantity',
-        deductLabel: 'Deducted from account', creditLabel: 'Credited to account',
-        usdEq: 'USD Equivalent', youGet: 'You receive', youSell: 'You sell',
-        buyBtn: 'BUY', sellBtn: 'SELL',
-        noHoldings: 'You have no coins yet. Deposit funds and buy your first coin.',
-        noHistory: 'Trade history is empty.',
-        colCoin: 'Coin', colQty: 'Qty', colPrice: 'Rate', colValue: 'Value', colAction: 'Action',
-        colTime: 'Time', colType: 'Type', colTotal: 'Total',
-        quickSell: 'Sell',
-        walletTitle: 'Wallet & Balance', curBal: 'Current Balance', deposit: 'Deposit', withdraw: 'Withdraw',
-        depCur: 'Deposit currency', depAmt: 'Amount to deposit', depEq: 'Credited (USD):', depBtn: 'Deposit Funds',
-        wdPathTitle: 'Withdrawal path',
-        wdPathVal: 'My main CoinMarketCap savings account',
-        wdAmt: 'Withdrawal amount',
-        wdEq: 'Equivalent (USD):',
-        wdBtn: 'Confirm Withdrawal',
-        wdSuccess: 'Withdrawal request successfully submitted, please wait for the funds to arrive in your account.',
-        errWdAmt: 'Enter a valid withdrawal amount (not exceeding your balance).',
-        errNoFunds: 'Insufficient balance. Please deposit funds.',
-        errNoCoin: 'Insufficient coins to sell.',
-        errZero: 'Enter an amount or quantity greater than 0.',
-        errAuth: 'Enter a valid email and password (min 6 chars).',
-        errExists: 'An account with this email already exists.',
-        errWrong: 'Invalid email or password.',
-        okBuy: (q, sym, fiat) => `Bought ${q} ${sym}. Deducted ${fiat}`,
-        okSell: (q, sym, fiat) => `Sold ${q} ${sym}. Credited ${fiat} to account`,
-        okDep: (fiat) => `Balance deposited: ${fiat}`
-      }
-    };
+function updateLastCandle(sym, price) {
+  const arr = state.candles[sym];
+  if (!arr || !arr.length) return;
+  const last = arr[arr.length - 1];
+  last.c = price;
+  if (price > last.h) last.h = price;
+  if (price < last.l) last.l = price;
+}
 
-    const INITIAL_COINS = [
-      { id: 'bitcoin', symbol: 'BTC', name: 'Bitcoin', price: 96420.5, change24h: 2.35, color: '#F7931A' },
-      { id: 'ethereum', symbol: 'ETH', name: 'Ethereum', price: 3425.8, change24h: 1.82, color: '#627EEA' },
-      { id: 'binancecoin', symbol: 'BNB', name: 'BNB', price: 695.2, change24h: -0.64, color: '#F3BA2F' },
-      { id: 'solana', symbol: 'SOL', name: 'Solana', price: 218.45, change24h: 6.48, color: '#14F195' },
-      { id: 'ripple', symbol: 'XRP', name: 'XRP', price: 2.382, change24h: 4.12, color: '#3861FB' },
-      { id: 'cardano', symbol: 'ADA', name: 'Cardano', price: 0.942, change24h: -1.45, color: '#0033AD' },
-      { id: 'dogecoin', symbol: 'DOGE', name: 'Dogecoin', price: 0.3425, change24h: 5.18, color: '#C2A633' },
-      { id: 'avalanche-2', symbol: 'AVAX', name: 'Avalanche', price: 41.8, change24h: 2.94, color: '#E84142' },
-      { id: 'polkadot', symbol: 'DOT', name: 'Polkadot', price: 7.45, change24h: -2.14, color: '#E6007A' },
-      { id: 'chainlink', symbol: 'LINK', name: 'Chainlink', price: 24.65, change24h: 3.76, color: '#2A5ADA' },
-      { id: 'litecoin', symbol: 'LTC', name: 'Litecoin', price: 108.4, change24h: 0.85, color: '#345D9D' },
-      { id: 'matic-network', symbol: 'MATIC', name: 'Polygon', price: 0.542, change24h: 1.12, color: '#8247E5' },
-      { id: 'uniswap', symbol: 'UNI', name: 'Uniswap', price: 14.28, change24h: -0.92, color: '#FF007A' },
-      { id: 'cosmos', symbol: 'ATOM', name: 'Cosmos', price: 6.92, change24h: 1.48, color: '#2E3148' },
-      { id: 'tron', symbol: 'TRX', name: 'TRON', price: 0.254, change24h: 1.92, color: '#EF0027' }
-    ];
-
-    const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } };
-    const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-    const lsDel = (k) => { try { localStorage.removeItem(k); } catch {} };
-
-    const state = {
-      lang: lsGet('cmcx_spot_lang', 'ru'),
-      currency: lsGet('cmcx_spot_cur', 'CZK'),
-      user: null,
-      authMode: 'login',
-      balanceUSD: 0,
-      holdings: {},
-      history: [],
-      coins: INITIAL_COINS.map(c => ({ ...c, flash: '' })),
-      selectedId: 'bitcoin',
-      timeframe: '15m',
-      chartType: 'candles',
-      candles: [],
-      hoverIdx: null,
-      mouseY: 0,
-      side: 'buy',
-      lastEdited: 'fiat',
-      bottomTab: 'portfolio',
-      depositCur: 'CZK',
-      search: ''
-    };
-
-    const t = () => I18N[state.lang] || I18N.ru;
-    const curObj = () => CURRENCIES[state.currency] || CURRENCIES.CZK;
-    const getCoin = () => state.coins.find(c => c.id === state.selectedId) || state.coins[0];
-
-    const fmtUSD = (n) => '$' + (Number.isFinite(n) ? n : 0).toLocaleString('en-US', {
-      minimumFractionDigits: n >= 10 || n === 0 ? 2 : 4,
-      maximumFractionDigits: n >= 10 || n === 0 ? 2 : 5
+// Smooth UI refresh & micro-tick fallback every 1 second so PnL visibly moves
+setInterval(() => {
+  if (!wsConnected) {
+    COINS.forEach(c => {
+      const delta = (Math.random() - 0.5) * 0.0012;
+      c.price *= (1 + delta);
+      c.chg += delta * 100;
+      updateLastCandle(c.sym, c.price);
     });
-
-    const fmtFiat = (usd, code = state.currency) => {
-      const c = CURRENCIES[code] || CURRENCIES.CZK;
-      const val = (Number.isFinite(usd) ? usd : 0) * c.rate;
-      const dec = c.code === 'CZK' ? 0 : 2;
-      const num = val.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
-      return (c.code === 'USD' || c.code === 'EUR') ? `${c.symbol}${num}` : `${num} ${c.symbol}`;
-    };
-
-    const fmtCoinQty = (q) => {
-      const v = Number.isFinite(q) ? q : 0;
-      if (v === 0) return '0';
-      if (v >= 10) return v.toFixed(4);
-      if (v >= 0.1) return v.toFixed(5);
-      return v.toFixed(6);
-    };
-
-    function showToast(msg, type = 'success') {
-      const el = document.createElement('div');
-      el.className = `pointer-events-auto px-3.5 py-2.5 rounded-lg text-[12px] font-semibold shadow-xl border text-white ${
-        type === 'success' ? 'bg-[#16C784] border-[#13b074]' : 'bg-[#EA3943] border-[#d33039]'
-      }`;
-      el.textContent = msg;
-      document.getElementById('toast-container').appendChild(el);
-      setTimeout(() => el.remove(), 3500);
-    }
-
-    function saveUserData() {
-      if (!state.user) return;
-      const payload = {
-        email: state.user.email,
-        balanceUSD: state.balanceUSD,
-        holdings: state.holdings,
-        history: state.history,
-        currency: state.currency,
-        language: state.lang,
-        updatedAt: Date.now()
-      };
-      const localDb = lsGet('cmcx_local_users_data', {});
-      localDb[state.user.uid] = payload;
-      lsSet('cmcx_local_users_data', localDb);
-      lsSet('cmcx_spot_lang', state.lang);
-      lsSet('cmcx_spot_cur', state.currency);
-
-      if (fbDb && !state.user.isLocal) {
-        fbDb.ref(`users/${state.user.uid}`).set(payload).catch(() => {});
-      }
-    }
-
-    function enterTerminal(userObj, data = null) {
-      state.user = userObj;
-      // Save active session so reload keeps user logged in
-      lsSet('cmcx_active_session', userObj);
-
-      state.balanceUSD = (data && typeof data.balanceUSD === 'number') ? data.balanceUSD : 0;
-      state.holdings = (data && data.holdings && typeof data.holdings === 'object') ? data.holdings : {};
-      state.history = (data && Array.isArray(data.history)) ? data.history : [];
-      if (data?.currency && CURRENCIES[data.currency]) state.currency = data.currency;
-      if (data?.language && I18N[data.language]) state.lang = data.language;
-
-      document.getElementById('select-currency').value = state.currency;
-      document.getElementById('user-avatar').textContent = (userObj.email || 'U')[0].toUpperCase();
-      document.getElementById('user-email-lbl').textContent = userObj.email;
-
-      document.getElementById('auth-gate').classList.add('hidden');
-      const term = document.getElementById('terminal-app');
-      term.classList.remove('hidden');
-      term.classList.add('flex');
-
-      state.candles = generateCandles(getCoin().price, state.timeframe, 84);
-      applyI18n();
-      drawChart();
-      fetchCoinGecko();
-    }
-
-    function exitTerminal() {
-      state.user = null;
-      // Clear active session on explicit logout
-      lsDel('cmcx_active_session');
-
-      const term = document.getElementById('terminal-app');
-      term.classList.add('hidden');
-      term.classList.remove('flex');
-      document.getElementById('auth-gate').classList.remove('hidden');
-      document.getElementById('gate-pass').value = '';
-    }
-
-    document.getElementById('gate-form').onsubmit = async (e) => {
-      e.preventDefault();
-      const email = document.getElementById('gate-email').value.trim().toLowerCase();
-      const pass = document.getElementById('gate-pass').value;
-      const errEl = document.getElementById('gate-error');
-      errEl.classList.add('hidden');
-
-      if (!email || pass.length < 6) {
-        errEl.textContent = t().errAuth;
-        errEl.classList.remove('hidden');
-        return;
-      }
-
-      const btn = document.getElementById('gate-submit');
-      btn.disabled = true;
-
-      try {
-        if (!fbAuth) throw new Error('fallback');
-        if (state.authMode === 'login') {
-          const cred = await fbAuth.signInWithEmailAndPassword(email, pass);
-          let data = null;
-          try {
-            const snap = await fbDb.ref(`users/${cred.user.uid}`).once('value');
-            if (snap.exists()) data = snap.val();
-          } catch {}
-          if (!data) data = lsGet('cmcx_local_users_data', {})[cred.user.uid] || null;
-          enterTerminal({ uid: cred.user.uid, email: cred.user.email, isLocal: false }, data);
-        } else {
-          const cred = await fbAuth.createUserWithEmailAndPassword(email, pass);
-          const initData = { email, balanceUSD: 0, holdings: {}, history: [], currency: state.currency, language: state.lang };
-          try { await fbDb.ref(`users/${cred.user.uid}`).set(initData); } catch {}
-          enterTerminal({ uid: cred.user.uid, email: cred.user.email, isLocal: false }, initData);
-        }
-      } catch (err) {
-        const code = err?.code || '';
-        if (code === 'auth/email-already-in-use') {
-          errEl.textContent = t().errExists;
-          errEl.classList.remove('hidden');
-        } else if (code === 'auth/wrong-password' || code === 'auth/user-not-found' || code === 'auth/invalid-credential') {
-          errEl.textContent = t().errWrong;
-          errEl.classList.remove('hidden');
-        } else {
-          const accounts = lsGet('cmcx_local_accounts', {});
-          const uid = 'local_' + btoa(email).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16);
-          if (state.authMode === 'register') {
-            if (accounts[email]) {
-              errEl.textContent = t().errExists;
-              errEl.classList.remove('hidden');
-            } else {
-              accounts[email] = { uid, pass };
-              lsSet('cmcx_local_accounts', accounts);
-              enterTerminal({ uid, email, isLocal: true }, { balanceUSD: 0, holdings: {}, history: [] });
-            }
-          } else {
-            if (!accounts[email] || accounts[email].pass !== pass) {
-              errEl.textContent = t().errWrong;
-              errEl.classList.remove('hidden');
-            } else {
-              const data = lsGet('cmcx_local_users_data', {})[accounts[email].uid] || { balanceUSD: 0, holdings: {}, history: [] };
-              enterTerminal({ uid: accounts[email].uid, email, isLocal: true }, data);
-            }
-          }
-        }
-      } finally {
-        btn.disabled = false;
-      }
-    };
-
-    document.getElementById('btn-logout').onclick = () => {
-      if (fbAuth && state.user && !state.user.isLocal) fbAuth.signOut().catch(() => {});
-      exitTerminal();
-    };
-
-    const setAuthMode = (mode) => {
-      state.authMode = mode;
-      const isL = mode === 'login';
-      document.getElementById('gate-tab-login').className = `py-2 rounded-md transition-colors cursor-pointer ${isL ? 'bg-[#3861FB] text-white' : 'text-[#808A9D] hover:text-white'}`;
-      document.getElementById('gate-tab-register').className = `py-2 rounded-md transition-colors cursor-pointer ${!isL ? 'bg-[#3861FB] text-white' : 'text-[#808A9D] hover:text-white'}`;
-      document.getElementById('gate-submit').textContent = isL ? t().submitLogin : t().submitReg;
-      document.getElementById('gate-error').classList.add('hidden');
-    };
-    document.getElementById('gate-tab-login').onclick = () => setAuthMode('login');
-    document.getElementById('gate-tab-register').onclick = () => setAuthMode('register');
-
-    function setLang(code) {
-      state.lang = code;
-      lsSet('cmcx_spot_lang', code);
-      applyI18n();
-      if (state.user) saveUserData();
-    }
-    document.querySelectorAll('.auth-lang-btn, .hdr-lang-btn').forEach(btn => {
-      btn.onclick = () => setLang(btn.dataset.lang);
-    });
-
-    function applyI18n() {
-      const tr = t();
-      document.getElementById('auth-sub').textContent = tr.sub;
-      document.getElementById('hdr-sub').textContent = tr.sub;
-      document.getElementById('gate-tab-login').textContent = tr.loginTab;
-      document.getElementById('gate-tab-register').textContent = tr.regTab;
-      document.getElementById('gate-lbl-email').textContent = tr.email;
-      document.getElementById('gate-lbl-pass').textContent = tr.pass;
-      document.getElementById('gate-submit').textContent = state.authMode === 'login' ? tr.submitLogin : tr.submitReg;
-      document.getElementById('gate-note').innerHTML = tr.gateNote;
-
-      document.getElementById('lbl-balance').textContent = tr.balance;
-      document.getElementById('lbl-total-port').textContent = tr.totalPort;
-      document.getElementById('lbl-holdings-val').textContent = tr.inCoins;
-      document.getElementById('market-search').placeholder = tr.search;
-      document.getElementById('lbl-mw-inst').textContent = tr.mwInst;
-      document.getElementById('lbl-mw-price').textContent = tr.mwPrice;
-      document.getElementById('btn-tab-buy').textContent = tr.buyTab;
-      document.getElementById('btn-tab-sell').textContent = tr.sellTab;
-      document.getElementById('lbl-ticket-rate').textContent = tr.rate;
-      document.getElementById('lbl-ticket-fiat-avail').textContent = tr.avail;
-      document.getElementById('lbl-sum-usd').textContent = tr.usdEq;
-      document.getElementById('lbl-wallet-title').textContent = tr.walletTitle;
-      document.getElementById('lbl-w-curbal').textContent = tr.curBal;
-      document.getElementById('btn-wtab-dep').textContent = tr.deposit;
-      document.getElementById('btn-wtab-wd').textContent = tr.withdraw;
-      document.getElementById('lbl-dep-cur').textContent = tr.depCur;
-      document.getElementById('lbl-dep-amt').textContent = tr.depAmt;
-      document.getElementById('lbl-dep-eq').textContent = tr.depEq;
-      document.getElementById('btn-dep-submit').textContent = tr.depBtn;
-      document.getElementById('lbl-wd-path-title').textContent = tr.wdPathTitle;
-      document.getElementById('lbl-wd-path-val').textContent = tr.wdPathVal;
-      document.getElementById('lbl-wd-amt').textContent = tr.wdAmt;
-      document.getElementById('lbl-wd-eq').textContent = tr.wdEq;
-      document.getElementById('btn-wd-submit').textContent = tr.wdBtn;
-      document.getElementById('wd-success-msg').textContent = tr.wdSuccess;
-
-      document.querySelectorAll('.auth-lang-btn').forEach(b => {
-        b.className = `auth-lang-btn px-2 py-1 rounded uppercase cursor-pointer ${b.dataset.lang === state.lang ? 'bg-[#3861FB] text-white' : 'text-[#808A9D]'}`;
-      });
-      document.querySelectorAll('.hdr-lang-btn').forEach(b => {
-        b.className = `hdr-lang-btn px-1.5 py-0.5 rounded uppercase cursor-pointer ${b.dataset.lang === state.lang ? 'bg-[#3861FB] text-white' : 'text-[#808A9D]'}`;
-      });
-
-      if (state.user) renderAll();
-    }
-
-    function generateCandles(basePrice, tf, count = 84) {
-      const volMap = { '15m': 0.005, '1h': 0.0085, '4h': 0.015, '1d': 0.024 };
-      const stepMap = { '15m': 900000, '1h': 3600000, '4h': 14400000, '1d': 86400000 };
-      const vol = volMap[tf] || 0.006;
-      const step = stepMap[tf] || 900000;
-      const now = Date.now();
-      const arr = [];
-      let prev = basePrice * (1 - (Math.random() - 0.5) * vol * 8);
-      for (let i = count; i >= 0; i--) {
-        const open = prev;
-        const drift = (basePrice - prev) * 0.06;
-        const close = i === 0 ? basePrice : Math.max(basePrice * 0.5, open + drift + (Math.random() - 0.49) * basePrice * vol * 2);
-        const high = Math.max(open, close) + Math.random() * basePrice * vol * 0.9;
-        const low = Math.max(0.0001, Math.min(open, close) - Math.random() * basePrice * vol * 0.9);
-        arr.push({ time: now - i * step, open, high, low, close });
-        prev = close;
-      }
-      return arr;
-    }
-
-    function drawChart() {
-      const container = document.getElementById('chart-container');
-      const canvas = document.getElementById('trading-chart');
-      if (!container || !canvas || !state.candles.length) return;
-      const rect = container.getBoundingClientRect();
-      if (rect.width < 50 || rect.height < 50) return;
-
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      const ctx = canvas.getContext('2d');
-      ctx.scale(dpr, dpr);
-
-      const w = rect.width, h = rect.height, padR = 78, padB = 24, padT = 14;
-      const cw = w - padR, ch = h - padB - padT;
-      ctx.fillStyle = '#0D1421';
-      ctx.fillRect(0, 0, w, h);
-
-      let minP = Infinity, maxP = -Infinity;
-      for (const c of state.candles) { if (c.low < minP) minP = c.low; if (c.high > maxP) maxP = c.high; }
-      const rawSpan = maxP - minP || getCoin().price * 0.01;
-      minP -= rawSpan * 0.08; maxP += rawSpan * 0.08;
-      const span = maxP - minP;
-      const yFor = (p) => padT + ch - ((p - minP) / span) * ch;
-      const stepX = cw / state.candles.length;
-
-      ctx.strokeStyle = 'rgba(34, 43, 59, 0.8)';
-      ctx.lineWidth = 1;
-      ctx.font = '10px "JetBrains Mono", monospace';
-      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      for (let i = 0; i <= 5; i++) {
-        const p = minP + (span / 5) * i;
-        const y = Math.round(yFor(p)) + 0.5;
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke();
-        ctx.fillStyle = '#808A9D';
-        ctx.fillText(p >= 10 ? p.toFixed(2) : p.toFixed(4), cw + 8, y);
-      }
-
-      if (state.chartType === 'candles') {
-        const bw = Math.max(2, Math.min(10, stepX * 0.68));
-        state.candles.forEach((c, i) => {
-          const x = i * stepX + stepX / 2;
-          const col = c.close >= c.open ? '#16C784' : '#EA3943';
-          ctx.strokeStyle = col;
-          ctx.beginPath(); ctx.moveTo(x, yFor(c.high)); ctx.lineTo(x, yFor(c.low)); ctx.stroke();
-          const top = Math.min(yFor(c.open), yFor(c.close));
-          const bh = Math.max(1.5, Math.abs(yFor(c.close) - yFor(c.open)));
-          ctx.fillStyle = col;
-          ctx.fillRect(x - bw / 2, top, bw, bh);
-        });
-      } else {
-        const grad = ctx.createLinearGradient(0, padT, 0, padT + ch);
-        grad.addColorStop(0, 'rgba(56, 97, 251, 0.28)');
-        grad.addColorStop(1, 'rgba(56, 97, 251, 0)');
-        ctx.beginPath();
-        state.candles.forEach((c, i) => {
-          const x = i * stepX + stepX / 2, y = yFor(c.close);
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        });
-        ctx.strokeStyle = '#3861FB'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.lineTo((state.candles.length - 1) * stepX + stepX / 2, padT + ch);
-        ctx.lineTo(stepX / 2, padT + ch); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
-      }
-
-      const coin = getCoin();
-      const last = state.candles[state.candles.length - 1];
-      const yNow = yFor(coin.price);
-      const nowCol = last.close >= last.open ? '#16C784' : '#EA3943';
-      ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = nowCol;
-      ctx.beginPath(); ctx.moveTo(0, yNow); ctx.lineTo(cw, yNow); ctx.stroke(); ctx.restore();
-      ctx.fillStyle = nowCol; ctx.fillRect(cw + 1, yNow - 10, padR - 4, 20);
-      ctx.fillStyle = '#FFF'; ctx.font = 'bold 10px "JetBrains Mono", monospace';
-      ctx.fillText(coin.price >= 10 ? coin.price.toFixed(2) : coin.price.toFixed(4), cw + 6, yNow);
-
-      if (state.hoverIdx !== null && state.candles[state.hoverIdx]) {
-        const cx = state.hoverIdx * stepX + stepX / 2;
-        const cy = Math.max(padT, Math.min(padT + ch, state.mouseY));
-        ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = 'rgba(128,138,157,0.55)';
-        ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, padT + ch);
-        ctx.moveTo(0, cy); ctx.lineTo(cw, cy); ctx.stroke(); ctx.restore();
-      }
-
-      const ac = state.hoverIdx !== null ? state.candles[state.hoverIdx] : last;
-      document.getElementById('ohlc-tooltip').innerHTML =
-        `<span>O: <strong class="text-white">${ac.open >= 10 ? ac.open.toFixed(2) : ac.open.toFixed(4)}</strong></span>` +
-        `<span>H: <strong class="text-[#16C784]">${ac.high >= 10 ? ac.high.toFixed(2) : ac.high.toFixed(4)}</strong></span>` +
-        `<span>L: <strong class="text-[#EA3943]">${ac.low >= 10 ? ac.low.toFixed(2) : ac.low.toFixed(4)}</strong></span>` +
-        `<span>C: <strong class="${ac.close >= ac.open ? 'text-[#16C784]' : 'text-[#EA3943]'}">${ac.close >= 10 ? ac.close.toFixed(2) : ac.close.toFixed(4)}</strong></span>`;
-    }
-
-    function getHoldingsUSD() {
-      let sum = 0;
-      for (const [sym, qty] of Object.entries(state.holdings)) {
-        if (qty > 0) {
-          const c = state.coins.find(x => x.symbol === sym);
-          if (c) sum += qty * c.price;
-        }
-      }
-      return sum;
-    }
-
-    function renderMarketWatch() {
-      const el = document.getElementById('market-watch-list');
-      const q = state.search.toLowerCase();
-      el.innerHTML = state.coins
-        .filter(c => c.symbol.toLowerCase().includes(q) || c.name.toLowerCase().includes(q))
-        .map(c => {
-          const active = c.id === state.selectedId;
-          const owned = state.holdings[c.symbol] || 0;
-          const up = c.change24h >= 0;
-          return `
-            <div data-cid="${c.id}" class="mw-row px-2.5 py-2 border-b border-[#222B3B] cursor-pointer transition-colors ${active ? 'bg-[#1D253B] border-l-2 border-l-[#3861FB]' : 'hover:bg-[#1E2738]'}">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="w-5 h-5 rounded-full shrink-0 flex items-center justify-center text-[8px] font-bold text-white" style="background:${c.color}">${c.symbol.slice(0,2)}</span>
-                  <div class="min-w-0 leading-tight">
-                    <div class="text-[12px] font-bold flex items-center gap-1">
-                      <span>${c.symbol}</span>
-                      ${owned > 0 ? `<span class="text-[8px] px-1 rounded bg-[#16C784]/20 text-[#16C784] font-bold">${fmtCoinQty(owned)}</span>` : ''}
-                    </div>
-                    <div class="text-[9px] text-[#808A9D] truncate">${c.name}</div>
-                  </div>
-                </div>
-                <div class="text-right leading-tight shrink-0">
-                  <div class="mono text-[11px] font-semibold ${c.flash === 'up' ? 'flash-up' : c.flash === 'down' ? 'flash-down' : ''}">${fmtUSD(c.price)}</div>
-                  <div class="mono text-[10px] font-medium ${up ? 'text-[#16C784]' : 'text-[#EA3943]'}">${up ? '+' : ''}${c.change24h.toFixed(2)}%</div>
-                </div>
-              </div>
-            </div>`;
-        }).join('');
-
-      el.querySelectorAll('.mw-row').forEach(r => {
-        r.onclick = () => {
-          state.selectedId = r.dataset.cid;
-          state.candles = generateCandles(getCoin().price, state.timeframe, 84);
-          syncOrderInputsFrom('fiat');
-          renderAll();
-        };
-      });
-    }
-
-    function syncOrderInputsFrom(source) {
-      state.lastEdited = source;
-      const coin = getCoin();
-      const rate = curObj().rate;
-      const fiatEl = document.getElementById('input-fiat');
-      const qtyEl = document.getElementById('input-qty');
-
-      if (source === 'fiat') {
-        const fiatAmt = parseFloat(fiatEl.value);
-        if (Number.isFinite(fiatAmt) && fiatAmt > 0) {
-          const usd = fiatAmt / rate;
-          qtyEl.value = (usd / coin.price).toFixed(6);
-        } else {
-          qtyEl.value = '';
-        }
-      } else {
-        const q = parseFloat(qtyEl.value);
-        if (Number.isFinite(q) && q > 0) {
-          const usd = q * coin.price;
-          fiatEl.value = (usd * rate).toFixed(state.currency === 'CZK' ? 0 : 2);
-        } else {
-          fiatEl.value = '';
-        }
-      }
-      renderTicketSummary();
-    }
-
-    function renderTicketSummary() {
-      const tr = t();
-      const coin = getCoin();
-      const c = curObj();
-      const isBuy = state.side === 'buy';
-      const owned = state.holdings[coin.symbol] || 0;
-
-      document.getElementById('val-ticket-rate').textContent = `${fmtUSD(coin.price)} (≈ ${fmtFiat(coin.price)})`;
-      document.getElementById('val-ticket-fiat-avail').textContent = fmtFiat(state.balanceUSD);
-      document.getElementById('lbl-ticket-owned').textContent = `${tr.owned} ${coin.symbol}`;
-      document.getElementById('val-ticket-owned-qty').textContent = fmtCoinQty(owned);
-      document.getElementById('val-ticket-owned-fiat').textContent = `≈ ${fmtFiat(owned * coin.price)}`;
-      document.getElementById('lbl-input-fiat').textContent = `${tr.amount} (${c.code})`;
-      document.getElementById('lbl-input-qty').textContent = `${tr.qty} (${coin.symbol})`;
-
-      const qty = Math.max(0, parseFloat(document.getElementById('input-qty').value) || 0);
-      const usdVal = qty * coin.price;
-
-      const sumAction = document.getElementById('lbl-sum-action');
-      const sumFiat = document.getElementById('val-sum-fiat');
-      const sumCoinLbl = document.getElementById('lbl-sum-coin');
-      const sumCoin = document.getElementById('val-sum-coin');
-      const exBtn = document.getElementById('btn-execute');
-
-      if (isBuy) {
-        sumAction.textContent = tr.deductLabel;
-        sumFiat.textContent = fmtFiat(usdVal);
-        sumFiat.className = 'mono font-bold text-[#EA3943]';
-        sumCoinLbl.textContent = tr.youGet;
-        sumCoin.textContent = `${fmtCoinQty(qty)} ${coin.symbol}`;
-        sumCoin.className = 'mono font-bold text-[#16C784]';
-        exBtn.textContent = `${tr.buyBtn} ${coin.symbol}`;
-        exBtn.className = 'mt-auto w-full h-11 rounded-lg font-bold text-[13px] tracking-wide bg-[#16C784] hover:bg-[#13b074] text-white transition-all active:scale-[0.99] cursor-pointer';
-      } else {
-        sumAction.textContent = tr.creditLabel;
-        sumFiat.textContent = fmtFiat(usdVal);
-        sumFiat.className = 'mono font-bold text-[#16C784]';
-        sumCoinLbl.textContent = tr.youSell;
-        sumCoin.textContent = `${fmtCoinQty(qty)} ${coin.symbol}`;
-        sumCoin.className = 'mono font-bold text-[#EA3943]';
-        exBtn.textContent = `${tr.sellBtn} ${coin.symbol}`;
-        exBtn.className = 'mt-auto w-full h-11 rounded-lg font-bold text-[13px] tracking-wide bg-[#EA3943] hover:bg-[#d33039] text-white transition-all active:scale-[0.99] cursor-pointer';
-      }
-      document.getElementById('val-sum-usd').textContent = fmtUSD(usdVal);
-    }
-
-    document.getElementById('btn-execute').onclick = () => {
-      const tr = t();
-      const coin = getCoin();
-      const qty = Math.max(0, parseFloat(document.getElementById('input-qty').value) || 0);
-      if (qty <= 0) {
-        showToast(tr.errZero, 'error');
-        return;
-      }
-
-      const totalUSD = qty * coin.price;
-      const totalFiatStr = fmtFiat(totalUSD);
-
-      if (state.side === 'buy') {
-        if (state.balanceUSD <= 0 || totalUSD > state.balanceUSD + 0.0001) {
-          showToast(tr.errNoFunds, 'error');
-          return;
-        }
-        state.balanceUSD = Math.max(0, state.balanceUSD - totalUSD);
-        state.holdings[coin.symbol] = (state.holdings[coin.symbol] || 0) + qty;
-        state.history.unshift({
-          id: Date.now(),
-          type: 'BUY',
-          symbol: coin.symbol,
-          qty,
-          priceUSD: coin.price,
-          totalUSD,
-          time: new Date().toLocaleTimeString('ru-RU') + ' ' + new Date().toLocaleDateString('ru-RU')
-        });
-        showToast(tr.okBuy(fmtCoinQty(qty), coin.symbol, totalFiatStr), 'success');
-      } else {
-        const owned = state.holdings[coin.symbol] || 0;
-        if (owned <= 0 || qty > owned + 1e-8) {
-          showToast(tr.errNoCoin, 'error');
-          return;
-        }
-        const newOwned = Math.max(0, owned - qty);
-        if (newOwned < 1e-9) delete state.holdings[coin.symbol];
-        else state.holdings[coin.symbol] = newOwned;
-        state.balanceUSD += totalUSD;
-        state.history.unshift({
-          id: Date.now(),
-          type: 'SELL',
-          symbol: coin.symbol,
-          qty,
-          priceUSD: coin.price,
-          totalUSD,
-          time: new Date().toLocaleTimeString('ru-RU') + ' ' + new Date().toLocaleDateString('ru-RU')
-        });
-        showToast(tr.okSell(fmtCoinQty(qty), coin.symbol, totalFiatStr), 'success');
-      }
-
-      document.getElementById('input-fiat').value = '';
-      document.getElementById('input-qty').value = '';
-      saveUserData();
-      renderAll();
-    };
-
-    function renderBottomPanel() {
-      const tr = t();
-      const entries = Object.entries(state.holdings).filter(([, q]) => q > 0);
-      document.getElementById('tab-portfolio').textContent = `${tr.tabPort} (${entries.length})`;
-      document.getElementById('tab-history').textContent = `${tr.tabHist} (${state.history.length})`;
-
-      const body = document.getElementById('bottom-panel-body');
-      if (state.bottomTab === 'portfolio') {
-        if (!entries.length) {
-          body.innerHTML = `<div class="py-10 text-center text-[11px] text-[#808A9D]">${tr.noHoldings}</div>`;
-          return;
-        }
-        body.innerHTML = `<table class="w-full text-left border-collapse text-[11px]">
-          <thead class="sticky top-0 bg-[#161D2B] border-b border-[#222B3B] text-[10px] uppercase text-[#808A9D]">
-            <tr><th class="py-1.5 px-3">${tr.colCoin}</th><th class="py-1.5 px-2 text-right">${tr.colQty}</th><th class="py-1.5 px-2 text-right">${tr.colPrice}</th><th class="py-1.5 px-2 text-right">${tr.colValue}</th><th class="py-1.5 px-3 text-right">${tr.colAction}</th></tr>
-          </thead>
-          <tbody class="divide-y divide-[#222B3B] mono">
-            ${entries.map(([sym, qty]) => {
-              const coin = state.coins.find(c => c.symbol === sym) || { price: 0, color: '#3861FB', id: '' };
-              const valUSD = qty * coin.price;
-              return `<tr class="hover:bg-[#1E2738]">
-                <td class="py-1.5 px-3 font-sans font-bold flex items-center gap-2"><span class="w-4 h-4 rounded-full text-[7px] text-white flex items-center justify-center" style="background:${coin.color}">${sym.slice(0,2)}</span>${sym}</td>
-                <td class="py-1.5 px-2 text-right font-semibold">${fmtCoinQty(qty)}</td>
-                <td class="py-1.5 px-2 text-right text-[#808A9D]">${fmtUSD(coin.price)}</td>
-                <td class="py-1.5 px-2 text-right font-bold text-[#16C784]">${fmtFiat(valUSD)}</td>
-                <td class="py-1.5 px-3 text-right font-sans">
-                  <button data-qsym="${sym}" class="quick-sell-btn px-2 py-0.5 rounded text-[10px] font-bold bg-[#EA3943]/15 text-[#EA3943] hover:bg-[#EA3943] hover:text-white cursor-pointer">${tr.quickSell}</button>
-                </td>
-              </tr>`;
-            }).join('')}
-          </tbody>
-        </table>`;
-        body.querySelectorAll('.quick-sell-btn').forEach(b => {
-          b.onclick = () => {
-            const sym = b.dataset.qsym;
-            const coin = state.coins.find(c => c.symbol === sym);
-            if (!coin) return;
-            state.selectedId = coin.id;
-            setSide('sell');
-            document.getElementById('input-qty').value = (state.holdings[sym] || 0).toFixed(6);
-            syncOrderInputsFrom('qty');
-            renderAll();
-          };
-        });
-      } else {
-        if (!state.history.length) {
-          body.innerHTML = `<div class="py-10 text-center text-[11px] text-[#808A9D]">${tr.noHistory}</div>`;
-          return;
-        }
-        body.innerHTML = `<table class="w-full text-left border-collapse text-[11px]">
-          <thead class="sticky top-0 bg-[#161D2B] border-b border-[#222B3B] text-[10px] uppercase text-[#808A9D]">
-            <tr><th class="py-1.5 px-3">${tr.colTime}</th><th class="py-1.5 px-2">${tr.colType}</th><th class="py-1.5 px-2">${tr.colCoin}</th><th class="py-1.5 px-2 text-right">${tr.colQty}</th><th class="py-1.5 px-2 text-right">${tr.colPrice}</th><th class="py-1.5 px-3 text-right">${tr.colTotal}</th></tr>
-          </thead>
-          <tbody class="divide-y divide-[#222B3B] mono">
-            ${state.history.map(h => `<tr class="hover:bg-[#1E2738]">
-              <td class="py-1.5 px-3 text-[10px] text-[#808A9D]">${h.time}</td>
-              <td class="py-1.5 px-2 font-sans"><span class="px-1.5 py-0.5 rounded text-[9px] font-bold ${h.type === 'BUY' ? 'bg-[#16C784]/15 text-[#16C784]' : 'bg-[#EA3943]/15 text-[#EA3943]'}">${h.type}</span></td>
-              <td class="py-1.5 px-2 font-sans font-bold">${h.symbol}</td>
-              <td class="py-1.5 px-2 text-right">${fmtCoinQty(h.qty)}</td>
-              <td class="py-1.5 px-2 text-right text-[#808A9D]">${fmtUSD(h.priceUSD)}</td>
-              <td class="py-1.5 px-3 text-right font-bold ${h.type === 'BUY' ? 'text-[#EA3943]' : 'text-[#16C784]'}">${h.type === 'BUY' ? '-' : '+'}${fmtFiat(h.totalUSD)}</td>
-            </tr>`).join('')}
-          </tbody>
-        </table>`;
-      }
-    }
-
-    function renderHeaderMetrics() {
-      const holdingsUSD = getHoldingsUSD();
-      const totalUSD = state.balanceUSD + holdingsUSD;
-      document.getElementById('val-balance').textContent = fmtFiat(state.balanceUSD);
-      document.getElementById('val-total-port').textContent = fmtFiat(totalUSD);
-      document.getElementById('val-holdings-val').textContent = fmtFiat(holdingsUSD);
-      document.getElementById('val-w-bal').textContent = fmtFiat(state.balanceUSD);
-      document.getElementById('val-w-usd').textContent = `≈ ${fmtUSD(state.balanceUSD)}`;
-
-      const coin = getCoin();
-      const badge = document.getElementById('hdr-coin-badge');
-      badge.textContent = coin.symbol.slice(0, 3);
-      badge.style.background = coin.color;
-      document.getElementById('hdr-pair-name').textContent = `${coin.symbol}/USDT`;
-      document.getElementById('hdr-price').textContent = fmtUSD(coin.price);
-      document.getElementById('hdr-price-fiat').textContent = `≈ ${fmtFiat(coin.price)}`;
-      const ch = document.getElementById('hdr-change');
-      ch.textContent = `${coin.change24h >= 0 ? '+' : ''}${coin.change24h.toFixed(2)}%`;
-      ch.className = `mono text-[11px] font-semibold px-1.5 py-0.5 rounded ${coin.change24h >= 0 ? 'bg-[#16C784]/15 text-[#16C784]' : 'bg-[#EA3943]/15 text-[#EA3943]'}`;
-    }
-
-    function renderAll() {
-      renderHeaderMetrics();
-      renderMarketWatch();
-      renderTicketSummary();
-      renderBottomPanel();
-      drawChart();
-    }
-
-    function setSide(side) {
-      state.side = side;
-      const isB = side === 'buy';
-      document.getElementById('btn-tab-buy').className = `py-2 rounded-md transition-colors cursor-pointer ${isB ? 'bg-[#16C784] text-white' : 'text-[#808A9D] hover:text-white'}`;
-      document.getElementById('btn-tab-sell').className = `py-2 rounded-md transition-colors cursor-pointer ${!isB ? 'bg-[#EA3943] text-white' : 'text-[#808A9D] hover:text-white'}`;
-      renderTicketSummary();
-    }
-    document.getElementById('btn-tab-buy').onclick = () => setSide('buy');
-    document.getElementById('btn-tab-sell').onclick = () => setSide('sell');
-
-    document.getElementById('input-fiat').oninput = () => syncOrderInputsFrom('fiat');
-    document.getElementById('input-qty').oninput = () => syncOrderInputsFrom('qty');
-
-    document.querySelectorAll('.pct-btn').forEach(btn => {
-      btn.onclick = () => {
-        const pct = parseFloat(btn.dataset.pct);
-        const coin = getCoin();
-        if (state.side === 'buy') {
-          const fiatAvail = state.balanceUSD * curObj().rate;
-          document.getElementById('input-fiat').value = (fiatAvail * pct).toFixed(state.currency === 'CZK' ? 0 : 2);
-          syncOrderInputsFrom('fiat');
-        } else {
-          const owned = state.holdings[coin.symbol] || 0;
-          document.getElementById('input-qty').value = (owned * pct).toFixed(6);
-          syncOrderInputsFrom('qty');
-        }
-      };
-    });
-
-    document.getElementById('select-currency').onchange = (e) => {
-      state.currency = e.target.value;
-      saveUserData();
-      syncOrderInputsFrom('qty');
-      updateWdPreview();
-      renderAll();
-    };
-
-    document.getElementById('market-search').oninput = (e) => { state.search = e.target.value; renderMarketWatch(); };
-    document.querySelectorAll('.tf-btn').forEach(b => b.onclick = () => {
-      state.timeframe = b.dataset.tf;
-      document.querySelectorAll('.tf-btn').forEach(x => x.className = `tf-btn px-2 py-0.5 rounded text-[10px] font-semibold mono cursor-pointer ${x.dataset.tf === state.timeframe ? 'bg-[#3861FB] text-white' : 'text-[#808A9D]'}`);
-      state.candles = generateCandles(getCoin().price, state.timeframe, 84);
-      drawChart();
-    });
-    document.querySelectorAll('.ctype-btn').forEach(b => b.onclick = () => {
-      state.chartType = b.dataset.ctype;
-      document.querySelectorAll('.ctype-btn').forEach(x => x.className = `ctype-btn p-1 rounded cursor-pointer ${x.dataset.ctype === state.chartType ? 'bg-[#3861FB] text-white' : 'text-[#808A9D]'}`);
-      drawChart();
-    });
-    document.querySelectorAll('.btab-btn').forEach(b => b.onclick = () => {
-      state.bottomTab = b.dataset.btab;
-      document.querySelectorAll('.btab-btn').forEach(x => x.className = `btab-btn h-full border-b-2 cursor-pointer whitespace-nowrap ${x.dataset.btab === state.bottomTab ? 'border-[#3861FB] text-[#3861FB]' : 'border-transparent text-[#808A9D] hover:text-white'}`);
-      renderBottomPanel();
-    });
-
-    // Wallet Modal
-    function renderDepositPresets() {
-      const c = CURRENCIES[state.depositCur] || CURRENCIES.CZK;
-      const box = document.getElementById('dep-presets');
-      box.innerHTML = c.presets.map(p => `<button type="button" data-dp="${p}" class="dp-btn py-1.5 rounded border border-[#222B3B] text-[11px] font-bold mono text-[#808A9D] hover:border-[#16C784] hover:text-[#16C784] cursor-pointer">+${p.toLocaleString('en-US')} ${c.symbol}</button>`).join('');
-      box.querySelectorAll('.dp-btn').forEach(b => b.onclick = () => {
-        document.getElementById('input-dep-amt').value = b.dataset.dp;
-        updateDepPreview();
-      });
-    }
-    function updateDepPreview() {
-      const amt = parseFloat(document.getElementById('input-dep-amt').value) || 0;
-      const rate = (CURRENCIES[state.depositCur] || CURRENCIES.CZK).rate;
-      document.getElementById('val-dep-usd').textContent = fmtUSD(amt / rate);
-    }
-    document.getElementById('btn-open-wallet').onclick = () => {
-      state.depositCur = state.currency;
-      document.querySelectorAll('.dcur-btn').forEach(x => x.className = `dcur-btn py-1.5 rounded border text-[11px] font-bold mono cursor-pointer ${x.dataset.dcur === state.depositCur ? 'border-[#3861FB] bg-[#3861FB] text-white' : 'border-[#222B3B] text-[#808A9D]'}`);
-      renderDepositPresets();
-      updateDepPreview();
-      updateWdPreview();
-      document.getElementById('wd-success-msg').classList.add('hidden');
-      document.getElementById('modal-wallet').classList.replace('hidden', 'flex');
-    };
-    document.getElementById('btn-close-wallet').onclick = () => document.getElementById('modal-wallet').classList.replace('flex', 'hidden');
-    document.getElementById('btn-wtab-dep').onclick = () => {
-      document.getElementById('btn-wtab-dep').className = 'py-2 rounded bg-[#16C784] text-white cursor-pointer';
-      document.getElementById('btn-wtab-wd').className = 'py-2 rounded text-[#808A9D] cursor-pointer';
-      document.getElementById('form-deposit').classList.remove('hidden');
-      document.getElementById('view-withdraw').classList.add('hidden');
-    };
-    document.getElementById('btn-wtab-wd').onclick = () => {
-      document.getElementById('btn-wtab-wd').className = 'py-2 rounded bg-[#EA3943] text-white cursor-pointer';
-      document.getElementById('btn-wtab-dep').className = 'py-2 rounded text-[#808A9D] cursor-pointer';
-      document.getElementById('view-withdraw').classList.remove('hidden');
-      document.getElementById('form-deposit').classList.add('hidden');
-      document.getElementById('wd-success-msg').classList.add('hidden');
-      updateWdPreview();
-    };
-    document.querySelectorAll('.dcur-btn').forEach(b => b.onclick = () => {
-      state.depositCur = b.dataset.dcur;
-      document.querySelectorAll('.dcur-btn').forEach(x => x.className = `dcur-btn py-1.5 rounded border text-[11px] font-bold mono cursor-pointer ${x.dataset.dcur === state.depositCur ? 'border-[#3861FB] bg-[#3861FB] text-white' : 'border-[#222B3B] text-[#808A9D]'}`);
-      renderDepositPresets();
-      updateDepPreview();
-    });
-    document.getElementById('input-dep-amt').oninput = updateDepPreview;
-    document.getElementById('form-deposit').onsubmit = (e) => {
-      e.preventDefault();
-      const amt = parseFloat(document.getElementById('input-dep-amt').value) || 0;
-      if (amt <= 0) return;
-      const c = CURRENCIES[state.depositCur] || CURRENCIES.CZK;
-      const addUSD = amt / c.rate;
-      state.balanceUSD += addUSD;
-      saveUserData();
-      showToast(t().okDep(`${amt.toLocaleString('en-US')} ${c.symbol}`), 'success');
-      document.getElementById('modal-wallet').classList.replace('flex', 'hidden');
-      renderAll();
-    };
-
-    // Withdraw Form Logic
-    function updateWdPreview() {
-      const amt = parseFloat(document.getElementById('input-wd-amt').value) || 0;
-      const rate = curObj().rate;
-      document.getElementById('val-wd-usd').textContent = fmtUSD(amt / rate);
-    }
-
-    document.getElementById('input-wd-amt').oninput = () => {
-      document.getElementById('wd-success-msg').classList.add('hidden');
-      updateWdPreview();
-    };
-
-    document.getElementById('btn-wd-max').onclick = () => {
-      const maxFiat = state.balanceUSD * curObj().rate;
-      document.getElementById('input-wd-amt').value = maxFiat > 0 ? maxFiat.toFixed(state.currency === 'CZK' ? 0 : 2) : '0';
-      document.getElementById('wd-success-msg').classList.add('hidden');
-      updateWdPreview();
-    };
-
-    document.getElementById('view-withdraw').onsubmit = (e) => {
-      e.preventDefault();
-      const amt = parseFloat(document.getElementById('input-wd-amt').value) || 0;
-      const usdAmt = amt / curObj().rate;
-      const successBox = document.getElementById('wd-success-msg');
-
-      if (amt <= 0 || usdAmt > state.balanceUSD + 0.0001) {
-        successBox.classList.add('hidden');
-        showToast(t().errWdAmt, 'error');
-        return;
-      }
-
-      state.balanceUSD = Math.max(0, state.balanceUSD - usdAmt);
-      saveUserData();
-      renderAll();
-
-      successBox.textContent = t().wdSuccess;
-      successBox.classList.remove('hidden');
-      showToast(t().wdSuccess, 'success');
-      document.getElementById('input-wd-amt').value = '';
-      updateWdPreview();
-    };
-
-    // Canvas hover
-    const canvasEl = document.getElementById('trading-chart');
-    canvasEl.addEventListener('mousemove', (e) => {
-      const r = canvasEl.getBoundingClientRect();
-      const x = e.clientX - r.left, y = e.clientY - r.top, cw = r.width - 78;
-      if (x < 0 || x > cw || y < 0 || y > r.height - 24) { state.hoverIdx = null; drawChart(); return; }
-      state.hoverIdx = Math.max(0, Math.min(state.candles.length - 1, Math.floor((x / cw) * state.candles.length)));
-      state.mouseY = y;
-      drawChart();
-    });
-    canvasEl.addEventListener('mouseleave', () => { state.hoverIdx = null; drawChart(); });
-    window.addEventListener('resize', drawChart);
-
-    // Live Prices
-    async function fetchCoinGecko() {
-      try {
-        const ids = INITIAL_COINS.map(c => c.id).join(',');
-        const res = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&ids=${ids}&order=market_cap_desc&sparkline=false`);
-        if (!res.ok) return;
-        const data = await res.json();
-        data.forEach(item => {
-          const c = state.coins.find(x => x.id === item.id);
-          if (c) {
-            c.price = item.current_price ?? c.price;
-            c.change24h = item.price_change_percentage_24h ?? c.change24h;
-          }
-        });
-        state.candles = generateCandles(getCoin().price, state.timeframe, 84);
-        if (state.user) renderAll();
-      } catch {}
-    }
-
-    setInterval(() => {
-      if (!state.user) return;
-      state.coins.forEach(c => {
-        const drift = (Math.random() - 0.495) * 0.0028;
-        const next = Math.max(0.0001, c.price * (1 + drift));
-        c.flash = next > c.price ? 'up' : next < c.price ? 'down' : '';
-        c.price = next;
-        c.change24h += drift * 35;
-      });
-      if (state.candles.length) {
-        const last = state.candles[state.candles.length - 1];
-        const cp = getCoin().price;
-        last.close = cp;
-        if (cp > last.high) last.high = cp;
-        if (cp < last.low) last.low = cp;
-      }
-      renderAll();
-    }, 2000);
-
-    // Auto-restore session on reload
-    async function restoreSession() {
-      const savedSession = lsGet('cmcx_active_session', null);
-      if (savedSession && savedSession.uid) {
-        let data = lsGet('cmcx_local_users_data', {})[savedSession.uid] || null;
-        if (fbDb && !savedSession.isLocal) {
-          try {
-            const snap = await fbDb.ref(`users/${savedSession.uid}`).once('value');
-            if (snap.exists()) data = snap.val();
-          } catch {}
-        }
-        enterTerminal(savedSession, data);
-        return true;
-      }
-      return false;
-    }
-
-    window.onload = async () => {
-      applyI18n();
-      const restored = await restoreSession();
-      if (!restored && fbAuth) {
-        fbAuth.onAuthStateChanged(async (fbUser) => {
-          if (fbUser && !state.user) {
-            let data = lsGet('cmcx_local_users_data', {})[fbUser.uid] || null;
-            try {
-              const snap = await fbDb.ref(`users/${fbUser.uid}`).once('value');
-              if (snap.exists()) data = snap.val();
-            } catch {}
-            enterTerminal({ uid: fbUser.uid, email: fbUser.email, isLocal: false }, data);
-          }
-        });
-      }
-    };
-  </script>
+  }
+  if (state.user) {
+    renderCoinList();
+    renderChartHeader();
+    renderTicket();
+    renderPortfolio('desktop-pos-body');
+    renderPortfolio('mobile-pos-body');
+    drawChart();
+  }
+}, 1000);
+</script>
 </body>
 </html>
