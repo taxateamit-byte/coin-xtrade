@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitlerCapital a.s.</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen w-full flex items-center justify-center overflow-hidden font-sans text-white antialiased selection:bg-blue-500/30"
+      style="background: radial-gradient(circle at center, #132247 0%, #0a1226 50%, #03050a 100%);">
+
+    <!-- Main Centered Content -->
+    <main class="w-full max-w-4xl px-6 flex flex-col items-center justify-center text-center select-none gap-6 sm:gap-8">
+
+        <!-- Company Name (original subtle white/light style) -->
+        <h1 class="text-xl sm:text-2xl font-medium tracking-[0.06em] text-slate-200/90 leading-tight">
+            GitlerCapital a.s.
+        </h1>
+
+        <!-- First Amount (original crisp white/light-silver style) -->
+        <div class="text-3xl sm:text-4xl font-semibold tracking-tight text-slate-100 tabular-nums leading-none">
+            156,87 <span class="text-xl sm:text-2xl font-normal text-slate-400">CZK</span>
+        </div>
+
+        <!-- Second Amount with Symmetrical Controls -->
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 w-full mt-1">
+
+            <!-- Minus 123 Button (Left on desktop) -->
+            <button id="btn-minus"
+                    type="button"
+                    aria-label="Відняти 123"
+                    class="order-2 sm:order-1 px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 hover:border-white/25 backdrop-blur-md text-slate-200 font-medium text-sm sm:text-base tracking-wide shadow-lg transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400/40 min-w-[96px]">
+                &minus; 123
+            </button>
+
+            <!-- Main Editable Amount -->
+            <div class="order-1 sm:order-2 text-4xl sm:text-5xl md:text-6xl font-semibold tracking-tight text-white tabular-nums drop-shadow-[0_0_25px_rgba(59,130,246,0.18)] transition-transform duration-150"
+                 id="amount-display-wrapper">
+                <span id="amount-value">23998.07</span>
+                <span class="text-2xl sm:text-3xl font-normal text-slate-400 ml-1">CZK</span>
+            </div>
+
+            <!-- Plus 123 Button (Right on desktop) -->
+            <button id="btn-plus"
+                    type="button"
+                    aria-label="Додати 123"
+                    class="order-3 px-5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 border border-white/10 hover:border-white/25 backdrop-blur-md text-slate-200 font-medium text-sm sm:text-base tracking-wide shadow-lg transition-all duration-200 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-400/40 min-w-[96px]">
+                + 123
+            </button>
+
+        </div>
+    </main>
+
+    <!-- Interactive Logic -->
+    <script>
+        (function () {
+            try {
+                // Initial state
+                let currentAmount = 23998.07;
+                const STEP = 123;
+
+                // DOM elements
+                const amountValueEl = document.getElementById('amount-value');
+                const amountWrapperEl = document.getElementById('amount-display-wrapper');
+                const btnMinus = document.getElementById('btn-minus');
+                const btnPlus = document.getElementById('btn-plus');
+
+                // Update display with subtle pulse feedback
+                function updateDisplay() {
+                    amountValueEl.textContent = currentAmount.toFixed(2);
+                    amountWrapperEl.classList.add('scale-[1.03]');
+                    setTimeout(() => {
+                        amountWrapperEl.classList.remove('scale-[1.03]');
+                    }, 120);
+                }
+
+                // Event listeners
+                btnMinus.addEventListener('click', function () {
+                    currentAmount = Math.round((currentAmount - STEP) * 100) / 100;
+                    updateDisplay();
+                });
+
+                btnPlus.addEventListener('click', function () {
+                    currentAmount = Math.round((currentAmount + STEP) * 100) / 100;
+                    updateDisplay();
+                });
+            } catch (error) {
+                console.error('Initialization error:', error);
+            }
+        })();
+    </script>
+</body>
+</html>
